@@ -262,6 +262,7 @@ struct s5m2_ui_state {
     u8 _pad_tr[2];
     u32 trace_seq;
     struct s5m2_ui_trace_entry trace[S5M2_UI_TRACE_CAP];
+    u32 option_open, option_cursor;
 };
 
 #endif /* S5M2_UI_STATE_H */

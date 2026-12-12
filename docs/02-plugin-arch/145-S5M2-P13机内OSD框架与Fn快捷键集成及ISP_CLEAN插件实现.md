@@ -1,5 +1,14 @@
 # 145 · S5M2 P1.3 机内 OSD 框架与原生 Fn 快捷键集成及 `ISP_CLEAN` 插件实现
 
+## 当前 OSD 选项接口（Core ABI v9）
+
+多选行使用 `S5M2_OSD_VAL_PRESET`。插件在 `get_item` 返回完整候选名数组 `options`、`option_count` 和 `current_option`。组合处于 Custom 时，以 `option_count` 表示没有对应的固定预设。Core 单独保存浏览光标，最多同时绘制六行，高亮随滚动移动。SET 打开和确认，返回取消，确认时仅调用一次 `on_action(row, S5M2_OSD_ACT_SELECT + index)`。二态开关和操作按钮沿用原有动作。
+
+v9 在 item view 尾部追加字段，保留 v8 的页面描述符、回调签名和既有字段偏移。Core 在取项前清零整个 view。新的 ISP 和 Flash 插件仅在 Core v9 上填写扩展字段；既有 v8 插件可在新 Core 上按原行为运行。快门声文件页要求 v9。通过 `python3 mods/build.py --features all --osd-plugins DIR` 可构建四个配套模块。卡上布局与 A/B KV 的文件选择规则见 [SHUTTER 使用说明](../../mods/plugins/shutter_sound/README.md)。
+
+下文记录 v8 框架的原始实现与当时的实测数据。
+
+
 > **关联代码**：[`mods/sd_loader/core_api.h`](../../mods/sd_loader/core_api.h)、[`mods/sd_loader/core_main.c`](../../mods/sd_loader/core_main.c)、[`mods/sd_loader/s5m2_ui_state.h`](../../mods/sd_loader/s5m2_ui_state.h)、[`mods/sd_loader/s5m2_ui_render.h`](../../mods/sd_loader/s5m2_ui_render.h)、[`mods/sd_loader/s5m2_ui_fn.h`](../../mods/sd_loader/s5m2_ui_fn.h)、[`mods/sd_loader/s5m2_ui_mgr.h`](../../mods/sd_loader/s5m2_ui_mgr.h)、[`mods/isp_clean/isp_clean_plugin.c`](../../mods/plugins/isp_clean/isp_clean_plugin.c)
 > **证据目录**：[`docs/evidence/plugin-osd-isp/`](../evidence/plugin-osd-isp)
 > **验证状态**：**`qemu_verified`（零闪烁重构待真机复测）**（39/39 单测 `test_plugin_arch` + `test_mods` + `test_boot_guard` + QEMU LiveView 取景器呼出/导航/切换/双缓冲清理关闭冒烟通过并完成截图目视核验；之前版本完成 54/54 全矩阵三启动实测，本次零闪烁重编待真机 SD 卡实测）

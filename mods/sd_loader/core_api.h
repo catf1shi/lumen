@@ -57,7 +57,7 @@
 #define S5M2_OWNER_CORE      0xFEu
 
 #define S5M2_CORE_API_MAGIC 0x43415049u /* "CAPI" */
-#define S5M2_CORE_API_VER   8u
+#define S5M2_CORE_API_VER   9u
 #define S5M2_CORE_MAX_PLUGINS 16u
 #define S5M2_CORE_MAX_GSETS   64u
 #define S5M2_CORE_MAX_SERVICES 16u
@@ -67,6 +67,8 @@
 #define S5M2_OSD_ACT_TOGGLE   1u
 #define S5M2_OSD_ACT_QUICK    2u
 #define S5M2_OSD_ACT_RESET    3u
+/* on_action(row, SELECT + index) commits one candidate. */
+#define S5M2_OSD_ACT_SELECT   0x100u
 #define S5M2_OSD_VAL_INFO     0u
 #define S5M2_OSD_VAL_TOGGLE   1u
 #define S5M2_OSD_VAL_PRESET   2u
@@ -233,6 +235,10 @@ struct s5m2_osd_item_view {
     u8 val_kind;
     u8 is_on;
     u8 is_warn;
+    /* ABI v9. Core zeroes the view before get_item, including for v8 plugins. */
+    u32 option_count;
+    u32 current_option; /* option_count when the row shows a custom combination */
+    const u16 *const *options; /* immutable for the duration of each callback/frame */
 };
 
 struct s5m2_osd_page_desc {

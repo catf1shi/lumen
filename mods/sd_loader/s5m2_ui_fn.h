@@ -328,6 +328,7 @@ static u32 hk_ui_fn_exec_press(u32 fn_func_id, u32 slot_id)
         (fn_func_id & 0xFFFFu) == S5M2_FN_ID_S5M2DK_OSD) {
         if (ui->open == 0u) {
             ui->open = 1u;
+        ui->option_open = 0u;
             ui->close_pending = 0u;
             ui->close_to_lv = 0u;
             ui->close_clean_cnt = 0u;

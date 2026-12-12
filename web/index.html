@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101113">
+  <title>Lumen · 机内菜单</title>
+  <link rel="icon" href="assets/iris.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/notosanssc.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="color" viewBox="0 0 24 24">
+      <circle cx="12" cy="8" r="5.7"/><circle cx="7.3" cy="15.4" r="5.7"/><circle cx="16.7" cy="15.4" r="5.7"/>
+    </symbol>
+    <symbol id="film" viewBox="0 0 24 24">
+      <rect x="2" y="5" width="13.7" height="14" rx="2.7"/><path d="m15.7 10 5.25-3.1q1.05-.6 1.05.6v9q0 1.2-1.05.6L15.7 14"/>
+    </symbol>
+    <symbol id="layers" viewBox="0 0 24 24">
+      <path d="m12 2 10 5.3-10 5.2L2 7.3 12 2ZM2 12l10 5.2L22 12M2 16.6l10 5.2 10-5.2"/>
+    </symbol>
+    <symbol id="bolt" viewBox="0 0 24 24"><path d="M14.2 1.8 4.3 13.6h7L9.8 22.2 20 10.3h-7z"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-16v20m4-14v8m4-11v14m4-9v4"/></symbol>
+    <symbol id="system" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="3.35"/>
+      <path d="m9.8 3.8.7-2h3l.7 2 2 .85 2-.96 2.1 2.1-.96 2 .85 2 2 .7v3l-2 .7-.85 2 .96 2-2.1 2.1-2-.96-2 .85-.7 2h-3l-.7-2-2-.85-2 .96-2.1-2.1.96-2-.85-2-2-.7v-3l2-.7.85-2-.96-2 2.1-2.1 2 .96z"/>
+    </symbol>
+    <symbol id="card" viewBox="0 0 24 24">
+      <path d="M19.5 20a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 20V8l5.5-5.5h8A1.5 1.5 0 0 1 19.5 4v16ZM10 6v3m3-3v3m3-3v3"/>
+    </symbol>
+    <symbol id="protect" viewBox="0 0 24 24"><path d="M12 2q4 2.6 8.3 3v6q0 7-8.3 11-8.3-4-8.3-11V5q4.3-.4 8.3-3Z"/><path d="m8.5 11.8 2.5 2.5 4.8-5"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M3 9h6V3m12 6h-6V3M9 21v-6H3m12 6v-6h6"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.7" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4.8 12.4 4.7 4.7 9.7-10.2" stroke-width="2.4"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h18"/></symbol>
+    <symbol id="compare" viewBox="0 0 24 24">
+      <path d="M12 2v20M9 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h5m6-14h5a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5z"/>
+      <path d="M15 6h6v12h-6z" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="finder" viewBox="0 0 24 24">
+      <path d="M3 8V5a1 1 0 0 1 1-1h4m8 0h4a1 1 0 0 1 1 1v3M3 16v3a1 1 0 0 0 1 1h4m8 0h4a1 1 0 0 0 1-1v-3"/><circle cx="12" cy="12" r="3.5"/>
+    </symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a8.75 8.75 0 1 1 1.9 8"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.5 19 12 7 19.5z" fill="currentColor"/></symbol>
+    <symbol id="horizontal" viewBox="0 0 24 24"><path d="M2 12h20M7 7l-5 5 5 5M17 7l5 5-5 5"/></symbol>
+    <symbol id="vertical" viewBox="0 0 24 24"><path d="M12 2v20M7 7l5-5 5 5M7 17l5 5 5-5"/></symbol>
+    <symbol id="enter" viewBox="0 0 24 24"><path d="M21 5v10H3m5-5-5 5 5 5"/></symbol>
+  </svg>
+
+  <main class="camera" id="camera" aria-label="Lumen 机内菜单">
+    <div class="brand"><img src="assets/iris.svg" width="35" height="35" alt="">Lumen</div>
+    <nav class="categories" aria-label="设置类别">
+      <div id="tabs" role="tablist" aria-label="机内菜单"></div>
+    </nav>
+    <div class="utilities">
+      <button id="sd" title="SD 卡插件" aria-label="卡槽 1 的 SD 卡插件"><svg><use href="#card"/></svg>卡槽 1</button>
+      <button id="mobileView" class="icon" title="纯净取景" aria-label="纯净取景"><svg><use href="#finder"/></svg></button>
+      <span class="divider"></span>
+      <button id="full" class="icon" title="进入全屏 (F)" aria-label="进入全屏" aria-keyshortcuts="F"><svg><use href="#expand"/></svg></button>
+    </div>
+
+    <section class="monitor" id="monitor" aria-label="取景预览">
+      <div class="images" id="images">
+        <img id="source" src="assets/coast.webp" fetchpriority="high" alt="夕阳下，身穿红色外套的女子望向海岸">
+      </div>
+      <div class="guides" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><span class="reticle"></span>
+      </div>
+      <div class="overlay">
+        <button id="format" title="录制规格"><svg><use href="#film"/></svg><span></span></button>
+        <button id="scope" title="切换直方图" aria-label="切换为彩色直方图">
+          <canvas width="420" height="158"></canvas>
+        </button>
+        <div id="comparison" hidden>
+          <span id="before"></span>
+          <span id="after"></span>
+          <input id="split" type="range" min="15" max="85" value="50" aria-label="分屏对比位置">
+          <div class="seam"><svg><use href="#horizontal"/></svg></div>
+        </div>
+        <button id="compareButton" aria-pressed="false" title="分屏对比，按住空格可查看参考格调">
+          <svg><use href="#compare"/></svg><span>对比</span>
+        </button>
+        <span id="heldStyle" hidden></span>
+      </div>
+    </section>
+
+    <section id="panel" role="tabpanel" tabindex="-1">
+      <div class="panel-head">
+        <button id="goBack" class="icon" aria-label="返回" hidden><svg><use href="#back"/></svg></button>
+        <h1 id="heading"></h1>
+        <button id="audition" hidden><svg><use href="#play"/></svg>试听</button>
+        <button id="more" class="icon" aria-label="向下翻页" hidden><svg><use href="#right"/></svg></button>
+        <button id="about" class="icon" aria-label="设置说明" title="设置说明 (I)" aria-keyshortcuts="I"><svg><use href="#info"/></svg></button>
+      </div>
+      <div id="content"></div>
+      <div id="dial" class="dial">
+        <button id="prev" class="icon" aria-label="上一项"><svg><use href="#left"/></svg></button>
+        <div class="roller" role="slider" tabindex="0" aria-label="选择拨轮" aria-valuemin="1" title="横向拖动拨轮或滚动鼠标">
+          <div class="wheel"></div>
+          <div class="pointer"></div>
+        </div>
+        <button id="next" class="icon" aria-label="下一项"><svg><use href="#right"/></svg></button>
+      </div>
+    </section>
+    <footer>
+      <div class="shortcuts" aria-label="键盘操作">
+        <span><svg><use href="#horizontal"/></svg>切换菜单</span>
+        <span><svg><use href="#vertical"/></svg>选择</span>
+        <button id="accept"><svg><use href="#enter"/></svg>确认</button>
+        <button id="cancel"><kbd>Esc</kbd>返回</button>
+      </div>
+      <button id="view" aria-keyshortcuts="Q" title="纯净取景 (Q)"><svg><use href="#finder"/></svg><span>纯净取景</span><kbd>Q</kbd></button>
+    </footer>
+    <div id="notice" role="status" aria-live="polite" aria-atomic="true"></div>
+  </main>
+</body>
+</html>

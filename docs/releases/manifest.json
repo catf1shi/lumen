@@ -1160,6 +1160,192 @@
       ],
       "published_prerelease": false,
       "published_draft": false
+    },
+    {
+      "tag": "unverified-shutter-sound-v37-r1",
+      "title": "S5M2 V3.7 电子快门音 SD 插件",
+      "status": "unverified",
+      "category": "plugins",
+      "commit": "working-tree (uncommitted)",
+      "base_nand_tag": null,
+      "summary": "基于 v3.80-pure-l1-r1。QEMU 已验证 28 个音效 × 2 种采样率、五种无效素材回退与暖关机清理。实拍音频输出与真机听感待验。",
+      "unverified_reason": "基于 v3.80-pure-l1-r1。QEMU 已验证 28 个音效 × 2 种采样率、五种无效素材回退与暖关机清理。实拍音频输出与真机听感待验。",
+      "stage_dir": null,
+      "staged_at": "2026-12-12T06:33:43Z",
+      "release_url": null,
+      "published_at": null,
+      "assets": [
+        {
+          "name": "SHUTTER.LMD",
+          "source_path": "work/releases/unverified-shutter-sound-v37-r1/SHUTTER.LMD",
+          "size": 2832,
+          "crc32": "2465e215",
+          "sha256": "dc92628006df620e38e9920d625050e6c767ffd979cf40a09514617ad44fe608",
+          "meta": {
+            "kind": "lmod",
+            "size": 2832,
+            "crc32": "2465e215",
+            "sha256": "dc92628006df620e38e9920d625050e6c767ffd979cf40a09514617ad44fe608",
+            "mod_name": "SHUTTER",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 2768,
+            "bss_size": 44,
+            "hdr_crc32": "f5ebc6fe"
+          }
+        }
+      ]
+    },
+    {
+      "tag": "unverified-osd-shutter-v37-r2",
+      "title": "S5M2 菜单下拉框与快门声文件选择",
+      "status": "unverified",
+      "category": "plugins",
+      "commit": "3c6a1df6939fe5cbf6af68a0326f434b7f961dd8",
+      "base_nand_tag": null,
+      "summary": "沿用 v3.80-pure-l1-r1。七插件 QEMU 菜单与 PCM 回读、暖关机、写回 NAND 带卡恢复及无卡回退通过。原厂菜单升级与实机扬声器验收待完成。",
+      "unverified_reason": "沿用 v3.80-pure-l1-r1。七插件 QEMU 菜单与 PCM 回读、暖关机、写回 NAND 带卡恢复及无卡回退通过。原厂菜单升级与实机扬声器验收待完成。",
+      "stage_dir": null,
+      "staged_at": "2026-12-12T07:10:54Z",
+      "release_url": null,
+      "published_at": null,
+      "assets": [
+        {
+          "name": "LUMEN.LMD",
+          "source_path": "work/releases/unverified-osd-shutter-v37-r2/LUMEN.LMD",
+          "size": 69736,
+          "crc32": "133e6ff7",
+          "sha256": "9699d52fe429557cd70602bc912481447e26f61ceb018d850cc2f4e2df2e3d12",
+          "meta": {
+            "kind": "lmod",
+            "size": 69736,
+            "crc32": "133e6ff7",
+            "sha256": "9699d52fe429557cd70602bc912481447e26f61ceb018d850cc2f4e2df2e3d12",
+            "mod_name": "LUMEN",
+            "abi_ver": 1,
+            "flags": "0x01",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x102a00000",
+            "entry_off": "0x1180",
+            "code_size": 69672,
+            "bss_size": 4784,
+            "hdr_crc32": "171da5a7"
+          }
+        },
+        {
+          "name": "SHUTTER.LMD",
+          "source_path": "work/releases/unverified-osd-shutter-v37-r2/SHUTTER.LMD",
+          "size": 6408,
+          "crc32": "99d6d693",
+          "sha256": "3bfe8f7c0690ba1db5f310943cf0f17c0b80986909d6d88ae2fadca425b6926e",
+          "meta": {
+            "kind": "lmod",
+            "size": 6408,
+            "crc32": "99d6d693",
+            "sha256": "3bfe8f7c0690ba1db5f310943cf0f17c0b80986909d6d88ae2fadca425b6926e",
+            "mod_name": "SHUTTER",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 6296,
+            "bss_size": 3120,
+            "hdr_crc32": "bcddff94"
+          }
+        },
+        {
+          "name": "ISPCLEAN.LMD",
+          "source_path": "work/releases/unverified-osd-shutter-v37-r2/ISPCLEAN.LMD",
+          "size": 11684,
+          "crc32": "fda18626",
+          "sha256": "b47f00980876b90ea802ee6ddd0c9ee59e2c41857a51c0013f883f7cb92c716c",
+          "meta": {
+            "kind": "lmod",
+            "size": 11684,
+            "crc32": "fda18626",
+            "sha256": "b47f00980876b90ea802ee6ddd0c9ee59e2c41857a51c0013f883f7cb92c716c",
+            "mod_name": "ISPCLEAN",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 11224,
+            "bss_size": 220,
+            "hdr_crc32": "d3cc685b"
+          }
+        },
+        {
+          "name": "FLSHFST.LMD",
+          "source_path": "work/releases/unverified-osd-shutter-v37-r2/FLSHFST.LMD",
+          "size": 27700,
+          "crc32": "30687329",
+          "sha256": "0f7816ae0918d988f03a5556519bd6eb13229f5ca909e6f32bfd23764190f672",
+          "meta": {
+            "kind": "lmod",
+            "size": 27700,
+            "crc32": "30687329",
+            "sha256": "0f7816ae0918d988f03a5556519bd6eb13229f5ca909e6f32bfd23764190f672",
+            "mod_name": "FLSHFST",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0xe04",
+            "code_size": 26752,
+            "bss_size": 38672,
+            "hdr_crc32": "8354cc95"
+          }
+        }
+      ]
+    },
+    {
+      "tag": "v0.1.1-flashfast-rc1",
+      "title": "LUMEN v0.1.1-rc1 — FLSHFST 闪光灯提速与 120Hz 屏显升频插件 (Pre-release)",
+      "status": "qemu_verified",
+      "category": "plugins",
+      "commit": "3c6a1df6939fe5cbf6af68a0326f434b7f961dd8",
+      "base_nand_tag": null,
+      "summary": "S5M2 V3.7 FLSHFST.LMD 精简日用版（13,744 B，CRC32=0x4CF10A5F）：保留 Flash Fast (STOCK/SAFE)、Curtain Floor、FastLane、S1-A Sync、Display Refresh Boost (OFF/LCD->120/LCD+EVF->120) 与 Burst HUD 连拍帧率显示，已通过 23/23 插件单测、59/59 仓库回归及 QEMU 6 插件冷启/关机验证。",
+      "extra_notes": "",
+      "stage_dir": "work/releases/v0.1.1-flashfast-rc1",
+      "staged_at": "2026-12-12T08:46:44Z",
+      "release_url": null,
+      "published_at": null,
+      "assets": [
+        {
+          "name": "FLSHFST.LMD",
+          "source_path": "work/lmod/FLSHFST.LMD",
+          "size": 13744,
+          "crc32": "4cf10a5f",
+          "sha256": "09a9c4122bcf173ab09c65e7af4bf59215a9b31a858169497cb35c1872b62f68",
+          "meta": {
+            "kind": "lmod",
+            "size": 13744,
+            "crc32": "4cf10a5f",
+            "sha256": "09a9c4122bcf173ab09c65e7af4bf59215a9b31a858169497cb35c1872b62f68",
+            "mod_name": "FLSHFST",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x360",
+            "code_size": 13272,
+            "bss_size": 408,
+            "hdr_crc32": "6cd5249d"
+          }
+        }
+      ]
     }
   ]
 }

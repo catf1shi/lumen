@@ -956,7 +956,10 @@ static inline void ui_render_full_osd(struct s5m2_ui_state *ui,
         } else if (item.val_kind == S5M2_OSD_VAL_PRESET || item.val_kind == S5M2_OSD_VAL_ACTION) {
             if (ui_value_is_active(item.val_u16))
                 color = COL_ACCENT;
-            ui_vg_draw_chevron_down(ui, right - 12, cy - 3, color);
+            if (item.val_kind == S5M2_OSD_VAL_ACTION)
+                ui_vg_draw_chevron_right(ui, right - 9, cy - 6, color);
+            else
+                ui_vg_draw_chevron_down(ui, right - 12, cy - 3, color);
             right -= 26;
         } else if (ui->active_tab >= ui->page_count && item.badge_color == S5M2_OSD_BADGE_GREEN) {
             color = COL_ACCENT;
@@ -977,6 +980,33 @@ static inline void ui_render_full_osd(struct s5m2_ui_state *ui,
         ui_vg_fill_rect(ui, 948, list_y + offset, 2, thumb_h, COL_FOCUS);
     }
 
+    if (ui->option_open) {
+        struct s5m2_osd_item_view item = {0};
+        u32 cursor = ui->option_cursor;
+        if (!fn_item(ui, ui->active_tab, ui->selected_row, &item, scratch, 128) &&
+            item.options && cursor < item.option_count) {
+            u32 visible = item.option_count < 6 ? item.option_count : 6;
+            u32 first = cursor < visible ? 0 : cursor - visible + 1;
+            int height = 96 + (int)visible * 58;
+            int top = list_y + (int)(ui->selected_row - ui->scroll_top) * pitch;
+            if (top + height > 612) top = 612 - height;
+            ui_vg_fill_rrect(ui, 435, top, 495, height, 6, COL_BG_OPAQUE);
+            ui_vg_stroke_rrect(ui, 435, top, 495, height, 6, 2, COL_FOCUS);
+            ui_draw_cell_text(ui, 459, 908, top + 26, 26, item.name_u16, COL_TEXT_PRIMARY, 0);
+            for (u32 j = 0; j < visible; ++j) {
+                u32 i = first + j;
+                int y = top + 52 + (int)j * 58;
+                if (i == cursor)
+                    ui_vg_stroke_rrect(ui, 445, y, 475, 56, 5, 2, COL_ACCENT);
+                if (i == item.current_option)
+                    ui_vg_fill_rect(ui, 455, y + 23, 8, 8, COL_ACCENT);
+                ui_draw_cell_text(ui, 476, 904, y + 28, 28, item.options[i], COL_TEXT_PRIMARY, 0);
+            }
+            ui_draw_cell_text(ui, 456, 908, top + height - 21, 20,
+                ui_is_zh_font() ? u"SET 确认    返回 取消" : u"SET  Select     Back  Cancel",
+                COL_TEXT_SECONDARY, 0);
+        }
+    }
     if (ui->diag_active != 0u) {
         u16 dbuf[96];
         u32 dp = 0u;

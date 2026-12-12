@@ -307,26 +307,26 @@ static int isp_set_item(u32 item, int enable, int silent_err)
 
 static void isp_save_kv(void)
 {
-    if (!s_api || !s_api->kv_set_u32 || !s_api->kv_flush)
+    if (!s_api || !s_api->kv_set_u32_ns || !s_api->kv_flush)
         return;
-    (void)s_api->kv_set_u32("mask", s_active_mask);
-    (void)s_api->kv_set_u32("reassert", s_reassert);
+    (void)s_api->kv_set_u32_ns("ispclean", "mask", s_active_mask);
+    (void)s_api->kv_set_u32_ns("ispclean", "reassert", s_reassert);
     (void)s_api->kv_flush();
 }
 
-static void isp_apply_preset_cycle(void)
+static const u16 *const preset_names[] = {u"Stock", u"Safe B1", u"Max B1+B2"};
+static const u32 preset_masks[] = {0, ISP_B1_MASK, ISP_ALL_IQ_MASK};
+
+static u32 isp_current_preset(void)
 {
-    u32 iq_mask = s_active_mask & ISP_ALL_IQ_MASK;
-    u32 target_iq;
-    u32 i;
+    for (u32 i = 0; i < 3; ++i)
+        if ((s_active_mask & ISP_ALL_IQ_MASK) == preset_masks[i]) return i;
+    return 3;
+}
 
-    if (iq_mask == 0u)
-        target_iq = ISP_B1_MASK;          /* Stock -> Batch 1 (5/10) */
-    else if ((iq_mask & ~ISP_B1_MASK) == 0u && iq_mask == ISP_B1_MASK)
-        target_iq = ISP_ALL_IQ_MASK;      /* Batch 1 -> Max (10/10) */
-    else
-        target_iq = 0u;                   /* -> Stock (0/10) */
-
+static void isp_apply_preset(u32 index)
+{
+    u32 i, target_iq = preset_masks[index];
     for (i = 0u; i < ISP_IQ_COUNT; i++) {
         int want = ((target_iq & (1u << i)) != 0u) ? 1 : 0;
         (void)isp_set_item(i, want, 0);
@@ -417,9 +417,14 @@ static int isp_page_get_item(u32 idx, struct s5m2_osd_item_view *out)
         out->badge_color = S5M2_OSD_BADGE_CYAN;
         out->val_u16 = s_pill_buf;
         out->val_kind = S5M2_OSD_VAL_PRESET;
+        if (s_api->api_ver >= 9) {
+            out->option_count = 3;
+            out->current_option = isp_current_preset();
+            out->options = preset_names;
+        }
         out->desc_u16 = zh
-                            ? u"按 SET 或 Q 键循环切换：关闭(原厂) → Safe B1 → Max B1+B2。"
-                            : u"SET or Q cycles: OFF (Stock) -> Safe B1 -> Max B1+B2.";
+                            ? u"按 SET 选择预设，Q 快速切换。"
+                            : u"SET selects a preset. Q cycles presets.";
         out->meta_u16 = s_meta_buf;
         return 0;
     }
@@ -467,12 +472,15 @@ static int isp_page_on_action(u32 idx, u32 action_kind)
         isp_save_kv();
         return 0;
     }
-    if (action_kind == S5M2_OSD_ACT_QUICK) {
-        isp_apply_preset_cycle();
+    if (action_kind >= S5M2_OSD_ACT_SELECT) {
+        u32 index = action_kind - S5M2_OSD_ACT_SELECT;
+        if (idx != 0 || index >= 3) return -1;
+        if (index != isp_current_preset()) isp_apply_preset(index);
         return 0;
     }
-    if (idx == 0u) {
-        isp_apply_preset_cycle();
+    if (action_kind == S5M2_OSD_ACT_QUICK || idx == 0) {
+        u32 current = isp_current_preset();
+        isp_apply_preset(current < 2 ? current + 1 : 0);
         return 0;
     }
     if (idx == 1u) {

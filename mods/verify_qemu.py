@@ -24,6 +24,8 @@ from importlib.machinery import SourceFileLoader
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# Appended v9 fields option_open and option_cursor (layout checked by the C host test).
+OSD_OPTION_STATE_PA = 0x402C00000 + 67288
 
 
 def find_emulator_dir(explicit: Path | None) -> Path:
@@ -457,6 +459,26 @@ def observe_ps_records(cam, out, expected_key):
             verified.add((key, first))
 
 
+def check_shutter_pcm(cam, out: Path, raw_path: Path, powered_off: bool) -> None:
+    """Check the actual firmware playback storage and both chained hook sites."""
+    raw = raw_path.read_bytes()
+    assert 0 < len(raw) <= 65536 and len(raw) % 4 == 0, "invalid shutter fixture"
+    assert any(raw), "a non-silent test clip is required for readback"
+    padded = raw + bytes(-len(raw) % 2048)
+    both = padded + b"".join(padded[i:i+4] * 2 for i in range(0, len(padded), 4))
+    target = out / ("shutter-cleared.raw" if powered_off else "shutter-playback.raw")
+    cam.command("pmemsave", val=0x415CB8700, size=len(both), filename=str(target))
+    assert target.read_bytes() == (bytes(len(both)) if powered_off else both), target
+    for pa, orig, branch in [(0x41CE1AC20, 0x940002B8, 0x25),
+                             (0x41CE1B860, 0xA9BA53F3, 0x05)]:
+        word = out / f"shutter-{pa:x}.bin"
+        cam.command("pmemsave", val=pa, size=4, filename=str(word))
+        insn = int.from_bytes(word.read_bytes(), "little")
+        assert (insn == orig if powered_off else insn != orig and insn >> 26 == branch), hex(pa)
+    print(f"  [SHUTTER] playback buffers and hook words verified, powered_off={powered_off}",
+          flush=True)
+
+
 def cmd_coldboot(args) -> int:
     emu_dir = find_emulator_dir(args.emulator_dir)
     cu, CameraMenu, Screen, CATEGORIES, ITEMS, PAGES, CYAN = _load_emu_helpers(emu_dir)
@@ -655,6 +677,10 @@ def cmd_coldboot(args) -> int:
                         _shot_nonblank(cam, out, "02-preview-isp-stock")
 
                         _short_tap_wait(cam, out, "ret", 0.04, 0.8, 3.5)
+                        if cam.words(OSD_OPTION_STATE_PA, 1)[0] == 1:
+                            _shot_nonblank(cam, out, "03-preview-isp-options")
+                            _short_tap_wait(cam, out, "down", 0.04, 0.7, 3.5)
+                            _short_tap_wait(cam, out, "ret", 0.04, 0.8, 3.5)
                         time.sleep(0.3)
                         _shot_nonblank(cam, out, "03-preview-isp-b1")
 
@@ -802,6 +828,9 @@ def cmd_coldboot(args) -> int:
                                 _tap_wait(cam, menu, out, "tab", 1.2, 4.0)
                                 assert cam.osd()[2] != 4097, f"expected stock Q.MENU to open in Boot2B, got osd={cam.osd()[:4]}"
                                 _shot(cam, out, "02-boot2b-stock-qmenu")
+                                if args.no_card:
+                                    assert cam.words(0x41CE1AC20, 1)[0] == 0x940002B8
+                                    assert cam.words(0x41CE1B860, 1)[0] == 0xA9BA53F3
                         uart_txt = (out / "uart.log").read_text(errors="replace") if (out / "uart.log").is_file() else ""
                         for bad_tok in ("Kernel panic", "Oops", "Data Abort", "Synchronous Exception"):
                             assert bad_tok not in uart_txt, f"uart.log contains {bad_tok!r}"
@@ -1660,43 +1689,6 @@ def cmd_coldboot(args) -> int:
                                 cam.command("pmemsave", val=0x415CF2883, size=1, filename=str(out / "_disp_vote.bin"))
                                 return (out / "_disp_vote.bin").read_bytes()[0]
 
-                            _shot_nonblank(cam, out, "16-osd-isp-clean-stock")
-                            vote_open = _read_disp_vote()
-                            print(f"  [OSD-VOTE] open={vote_open:#04x}", flush=True)
-                            assert vote_open == 0xFC, f"Expected DISP disp0 slot19 vote=0xFC (GR0-only hide, GR1+Video live), got {vote_open:#x}"
-                            cam.command("pmemsave", val=0x402C00000, size=80, filename=str(out / "_ui_vg.bin"))
-                            cam.command("pmemsave", val=0x402C00000 + 864, size=4, filename=str(out / "_ui_vg_ready.bin"))
-                            ui_vgw = _struct.unpack("<20I", (out / "_ui_vg.bin").read_bytes())
-                            vg_ready = _struct.unpack("<I", (out / "_ui_vg_ready.bin").read_bytes())[0]
-                            ppm16 = (out / "16-osd-isp-clean-stock.ppm").read_bytes()
-                            pix16 = ppm16[ppm16.find(b"\n255\n") + 5:]
-                            mid_nz = sum(
-                                1
-                                for y in range(100, 560, 8)
-                                for x in range(20, 940, 8)
-                                if pix16[(y * 960 + x) * 3 : (y * 960 + x) * 3 + 3] != b"\x00\x00\x00"
-                            )
-                            print(f"  [OSD-VIS] mid_nz={mid_nz} last_vg_err={ui_vgw[18]:#x} vg_ready={vg_ready}", flush=True)
-                            assert mid_nz >= 500, (
-                                f"16-osd-isp-clean-stock.ppm rendered blank (mid_nz={mid_nz}, "
-                                f"last_vg_err={ui_vgw[18]:#x}, vg_ready={vg_ready}, ui={ui_open})"
-                            )
-
-                            # 4.3 Toggle Master Preset (Row 0) -> Batch 1 (5/10)
-                            _tap_wait(cam, menu, out, "ret", 1.0, 4.0)
-                            time.sleep(0.4)
-                            for label, pa, exp in (
-                                ("3DNR Alpha", 0x41DA61544, 0x52800023),
-                                ("YNR",        0x41DABEEE8, 0xB92F001F),
-                                ("EdgeNR",     0x41DABF030, 0x52800003),
-                                ("CNR OTF",    0x41DA69C78, 0xD503201F),
-                                ("Sharp IQ H", 0x41DABF634, 0x3824687F),
-                            ):
-                                cam.command("pmemsave", val=pa, size=4, filename=str(out / "_isp_chk.bin"))
-                                got_w = _struct.unpack("<I", (out / "_isp_chk.bin").read_bytes())[0]
-                                assert got_w == exp, f"{label} @ {pa:#x}: got {got_w:#010x} != {exp:#010x}"
-                            _shot_nonblank(cam, out, "17-osd-isp-clean-b1")
-
                             def _read_ui_nav():
                                 cam.command("pmemsave", val=0x402C00020, size=12, filename=str(out / "_ui_nav.bin"))
                                 return _struct.unpack("<3I", (out / "_ui_nav.bin").read_bytes())
@@ -1726,6 +1718,100 @@ def cmd_coldboot(args) -> int:
                                 nav = _read_ui_nav()
                                 print(f"  [OSD-NAV] want=({want_pane},{want_tab},{want_row}) got={nav}", flush=True)
                                 assert nav == (want_pane, want_tab, want_row), f"OSD nav mismatch: want=({want_pane},{want_tab},{want_row}) got={nav}"
+
+                            def open_page(name):
+                                title = name.encode("utf-16-le") + b"\0\0"
+                                probe = out / "_ui_page_title.bin"
+                                for tab in range(ui_open[2]):
+                                    # ABI v8 page slots retain their original offsets in v9.
+                                    ptr = cam.words(0x402C00000 + 208 + 64 * tab, 2)
+                                    va = ptr[0] | (ptr[1] << 32)
+                                    if not 0x100000000 <= va < 0x200000000:
+                                        continue
+                                    cam.command("pmemsave", val=va + 0x300000000,
+                                                size=len(title), filename=str(probe))
+                                    if probe.read_bytes() == title:
+                                        _goto_osd_target(tab, 1, 0)
+                                        return tab
+                                raise AssertionError(f"Missing OSD page {name}")
+
+                            if args.shutter_menu:
+                                open_page("Shutter")
+                                def press(key):
+                                    _short_tap_wait(cam, out, key, 0.05, 0.6, 3.5)
+                                press("ret")
+                                press("down")
+                                _shot_nonblank(cam, out, "16a-shutter-options")
+                                assert tuple(cam.words(OSD_OPTION_STATE_PA, 2)) == (1, 1)
+                                press("esc")
+                                assert cam.words(OSD_OPTION_STATE_PA, 1)[0] == 0
+                                press("ret")
+                                assert tuple(cam.words(OSD_OPTION_STATE_PA, 2)) == (1, 0)
+                                press("down")
+                                press("ret")
+                                check_shutter_pcm(cam, out, args.shutter_menu, False)
+                                press("ret")
+                                press("down")
+                                press("ret")
+                                check_shutter_pcm(cam, out, args.shutter_raw, False)
+                                _shot_nonblank(cam, out, "16b-shutter-selected")
+                                flash = open_page("Flash Fast")
+                                _goto_osd_target(flash, 1, 11)
+                                press("ret")
+                                press("down")
+                                press("down")
+                                _shot_nonblank(cam, out, "16d-flash-gap-options")
+                                press("ret")
+                                press("ret")
+                                assert tuple(cam.words(OSD_OPTION_STATE_PA, 2)) == (1, 2)
+                                press("up")
+                                press("up")
+                                press("ret")
+                            open_page("ISP Clean")
+                            _shot_nonblank(cam, out, "16-osd-isp-clean-stock")
+                            vote_open = _read_disp_vote()
+                            print(f"  [OSD-VOTE] open={vote_open:#04x}", flush=True)
+                            assert vote_open == 0xFC, f"Expected DISP disp0 slot19 vote=0xFC (GR0-only hide, GR1+Video live), got {vote_open:#x}"
+                            cam.command("pmemsave", val=0x402C00000, size=80, filename=str(out / "_ui_vg.bin"))
+                            cam.command("pmemsave", val=0x402C00000 + 864, size=4, filename=str(out / "_ui_vg_ready.bin"))
+                            ui_vgw = _struct.unpack("<20I", (out / "_ui_vg.bin").read_bytes())
+                            vg_ready = _struct.unpack("<I", (out / "_ui_vg_ready.bin").read_bytes())[0]
+                            ppm16 = (out / "16-osd-isp-clean-stock.ppm").read_bytes()
+                            pix16 = ppm16[ppm16.find(b"\n255\n") + 5:]
+                            mid_nz = sum(
+                                1
+                                for y in range(100, 560, 8)
+                                for x in range(20, 940, 8)
+                                if pix16[(y * 960 + x) * 3 : (y * 960 + x) * 3 + 3] != b"\x00\x00\x00"
+                            )
+                            print(f"  [OSD-VIS] mid_nz={mid_nz} last_vg_err={ui_vgw[18]:#x} vg_ready={vg_ready}", flush=True)
+                            assert mid_nz >= 500, (
+                                f"16-osd-isp-clean-stock.ppm rendered blank (mid_nz={mid_nz}, "
+                                f"last_vg_err={ui_vgw[18]:#x}, vg_ready={vg_ready}, ui={ui_open})"
+                            )
+
+                            # Choose Safe B1 with one commit from the preset list.
+                            _tap_wait(cam, menu, out, "ret", 0.8, 3.5)
+                            # Older v8 modules acted on the first SET. The v9 modal
+                            # state is appended after the unchanged navigation/trace layout.
+                            if cam.words(OSD_OPTION_STATE_PA, 1)[0] == 1:
+                                _shot_nonblank(cam, out, "16c-isp-preset-options")
+                                _tap_wait(cam, menu, out, "down", 0.7, 3.5)
+                                _tap_wait(cam, menu, out, "ret", 1.0, 4.0)
+                            elif args.shutter_menu:
+                                raise AssertionError("ISP preset did not open")
+                            time.sleep(0.4)
+                            for label, pa, exp in (
+                                ("3DNR Alpha", 0x41DA61544, 0x52800023),
+                                ("YNR",        0x41DABEEE8, 0xB92F001F),
+                                ("EdgeNR",     0x41DABF030, 0x52800003),
+                                ("CNR OTF",    0x41DA69C78, 0xD503201F),
+                                ("Sharp IQ H", 0x41DABF634, 0x3824687F),
+                            ):
+                                cam.command("pmemsave", val=pa, size=4, filename=str(out / "_isp_chk.bin"))
+                                got_w = _struct.unpack("<I", (out / "_isp_chk.bin").read_bytes())[0]
+                                assert got_w == exp, f"{label} @ {pa:#x}: got {got_w:#010x} != {exp:#010x}"
+                            _shot_nonblank(cam, out, "17-osd-isp-clean-b1")
 
                             # Built-in Mods and System follow the registered plugin pages.
                             system_tab = ui_lw[2] + 1
@@ -1897,6 +1983,9 @@ def cmd_coldboot(args) -> int:
                                 )
                             if r_st == 0:
                                 core_loaded_names.add(r_name)
+                        if args.shutter_raw:
+                            assert "SHUTTER.LMD" in core_loaded_names
+                            check_shutter_pcm(cam, out, args.shutter_raw, False)
                         if args.ps_order:
                             styles = ["CINEA2.LMD", "LOGC3.LMD"]
                             if args.ps_order == "reverse":
@@ -2276,6 +2365,8 @@ def cmd_coldboot(args) -> int:
                             )
                             print("  [PWROFF-OSD] Fn slot, ISP_CLEAN & UI/Fn hooks 100% restored!", flush=True)
 
+                        if args.shutter_raw:
+                            check_shutter_pcm(cam, out, args.shutter_raw, True)
                         has_heapts = "HEAPTS.LMD" in core_loaded_names
                         if has_heapts:
                             # Verify HEAPTS on_deinit wrote 'PREF' (+0x0C) and 'DEIN' + reason=1 (+0x00..0x08) to persist_va
@@ -2418,6 +2509,9 @@ def cmd_coldboot(args) -> int:
                                 _tap_wait(cam, menu, out, "tab", 1.2, 4.0)
                                 assert cam.osd()[2] != 4097, f"expected stock Q.MENU to open in Boot2B, got osd={cam.osd()[:4]}"
                                 _shot(cam, out, "02-boot2b-stock-qmenu")
+                                if args.no_card:
+                                    assert cam.words(0x41CE1AC20, 1)[0] == 0x940002B8
+                                    assert cam.words(0x41CE1B860, 1)[0] == 0xA9BA53F3
                         uart_txt = (out / "uart.log").read_text(errors="replace") if (out / "uart.log").is_file() else ""
                         for bad_tok in ("Kernel panic", "Oops", "Data Abort", "Synchronous Exception"):
                             assert bad_tok not in uart_txt, f"uart.log contains {bad_tok!r}"
@@ -2479,6 +2573,11 @@ def main(argv=None) -> int:
     p_cold.add_argument("--core-ledger-pa", type=lambda s: int(s, 0), default=None,
                         help="guest PA of L2 Core ledger (0x402A40000)")
     p_cold.add_argument("--ps-order", choices=("forward", "reverse"), help="verify four-plugin ISP bindings and Arena spill")
+    p_cold.add_argument("--shutter-menu", type=Path, metavar="FIRST_RAW",
+                        help="Exercise two sound choices from Stock on a fresh card during --verify-osd-isp. "
+                             "Pass the second clip via --shutter-raw.")
+    p_cold.add_argument("--shutter-raw", type=Path,
+                        help="verify both PCM rates and hook restoration against the SD clip")
     p_cold.add_argument("--core-expect-loaded", type=int, default=None)
     p_cold.add_argument("--core-expect-failed", type=int, default=None)
     p_cold.add_argument("--core-expect-kv-gen", type=int, default=None)
@@ -2512,6 +2611,12 @@ def main(argv=None) -> int:
                         help="during Boot 2A preview, capture extra Fn & HUD and Plugins tab screenshots")
 
     args = ap.parse_args(argv)
+    if getattr(args, "shutter_menu", None) and not (args.verify_osd_isp and args.shutter_raw):
+        ap.error("--shutter-menu needs --verify-osd-isp and --shutter-raw")
+    if getattr(args, "shutter_raw", None) and not (
+        args.card and args.core_ledger_pa and args.lmod_state_pa and (not args.test_poweroff or args.heap_meta_pa)
+    ):
+        ap.error("--shutter-raw requires a card, Core and loader telemetry, and heap telemetry for power-off checks")
     if getattr(args, "ps_order", None) and args.core_ledger_pa is None:
         args.core_ledger_pa = 0x402A40000
     if args.cmd == "install":

@@ -1,6 +1,6 @@
 # 固件与插件发布台账（RELEASES）
 
-> 本文件由 `python3 tools/release_manager.py` 根据 [docs/releases/manifest.json](releases/manifest.json) 自动生成。
+> 本文件由 `python3 tools/packaging/release_manager.py` 根据 [docs/releases/manifest.json](releases/manifest.json) 自动生成。
 > 严禁将 `*.bin` 等大体积固件二进制直接提交进 Git；所有已验证成品均作为自建 Git 仓库 Release 附件分发，含密钥的 `SD.DAT` 严禁上传。
 
 ## 一、已验证与发布版本总览
@@ -14,6 +14,7 @@
 | `v3.80-plugins-p13-r1` | 真机已验证 | SD 卡插件更新 | SD 卡热加载（无需重刷 NAND） | 沿用机身纯 L1 底包 | 8 | [Release](https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p13-r1) |
 | `v3.80-plugins-p13-r2` | 真机已验证 | SD 卡插件更新 | SD 卡热加载（无需重刷 NAND） | 沿用机身纯 L1 底包 | 8 | [Release](https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p13-r2) |
 | `v3.80-plugins-p13-r3` | 真机已验证 | SD 卡插件更新 | SD 卡热加载（无需重刷 NAND） | 沿用机身纯 L1 底包 | 8 | [Release](https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p13-r3) |
+| `v0.1.1-flashfast-rc1` | QEMU 已验证 | SD 卡插件更新 | SD 卡热加载（无需重刷 NAND） | 沿用机身纯 L1 底包 | 1 | 仅本地已归档（未推送） |
 
 ## 二、各版本详情与校验信息
 
@@ -209,6 +210,25 @@
 | `LIST.TXT` | 56 B | `a1584583` | `d9c3ef981136a366…` | - |
 | `LUMIX-lumen-p13-r3.zip` | 137.1 KiB (140,397 B) | `c7118e8d` | `cbed3d6bb5302f84…` | SD 卡 /LUMIX 一键解压包 |
 
+### `v0.1.1-flashfast-rc1` — LUMEN v0.1.1-rc1 — FLSHFST 闪光灯提速与 120Hz 屏显升频插件 (Pre-release)
+- **本地归档目录**: `work/releases/v0.1.1-flashfast-rc1`
+
+- **发布状态**: `qemu_verified`（QEMU 已验证）
+- **产物类别**: `plugins`（SD 卡插件更新）
+- **固件版本**: SD 卡热加载（无需重刷 NAND）
+- **防砖桩 / 热键**: 沿用机身纯 L1 底包
+- **对应代码提交**: `3c6a1df6939fe5cbf6af68a0326f434b7f961dd8`
+
+### 说明
+
+S5M2 V3.7 FLSHFST.LMD 精简日用版（13,744 B，CRC32=0x4CF10A5F）：保留 Flash Fast (STOCK/SAFE)、Curtain Floor、FastLane、S1-A Sync、Display Refresh Boost (OFF/LCD->120/LCD+EVF->120) 与 Burst HUD 连拍帧率显示，已通过 23/23 插件单测、59/59 仓库回归及 QEMU 6 插件冷启/关机验证。
+
+### 文件校验清单
+
+| 文件名 | 大小 | CRC32 | SHA-256 | 关键信息 |
+|---|---|---|---|---|
+| `FLSHFST.LMD` | 13.4 KiB (13,744 B) | `4cf10a5f` | `09a9c4122bcf173a…` | ABI v2 flags=0x05 va=0x0 name=`FLSHFST` |
+
 ## 三、未验证 / 暂不发布构建（仅本地登记）
 
 > 以下构建尚未完成全部冷启动或实机/模拟器全链路验证，**禁止推送为正式 Release**（如确需远端暂存只能 `--draft`）。
@@ -222,3 +242,22 @@
 | `work/optA/S5M2_V380_optA_lvf_eep1.bin` | 170.9 MiB (179,207,168 B) | 0x0380 | optA-v3 (Playback + LVF) | loader1#1, eep_fix#18 | `0350448f` | `b6fd5fe524a0cb6d…` |
 | `work/optA/S5M2_V3A0_optA_lvf_eep1.bin` | 170.9 MiB (179,207,168 B) | 0x03a0 | optA-v3 (Playback + LVF) | loader1#1, eep_fix#18 | `dd471098` | `1b19ab4d2a26310d…` |
 | `work/optA/pkg-all-optA-lvf.bin` | 170.9 MiB (179,207,168 B) | 0x0380 | optA-v3 (Playback + LVF) | loader1#1, program#5, compress_pr#6, postboot1_r#7, eep_fix#18, osdover#26, osddata#27 | `28dd1705` | `c6fb48b105085fa0…` |
+
+### `unverified-shutter-sound-v37-r1` — S5M2 V3.7 电子快门音 SD 插件
+- **状态**: `unverified`（未验证（暂不发布））
+- **未发布原因**: 基于 v3.80-pure-l1-r1。QEMU 已验证 28 个音效 × 2 种采样率、五种无效素材回退与暖关机清理。实拍音频输出与真机听感待验。
+
+| 产物路径 | 大小 | 固件版本 | 防砖桩 | 改动分区 | CRC32 | SHA-256 |
+|---|---|---|---|---|---|---|
+| `work/releases/unverified-shutter-sound-v37-r1/SHUTTER.LMD` | 2.8 KiB (2,832 B) | - | - | - | `2465e215` | `dc92628006df620e…` |
+
+### `unverified-osd-shutter-v37-r2` — S5M2 菜单下拉框与快门声文件选择
+- **状态**: `unverified`（未验证（暂不发布））
+- **未发布原因**: 沿用 v3.80-pure-l1-r1。七插件 QEMU 菜单与 PCM 回读、暖关机、写回 NAND 带卡恢复及无卡回退通过。原厂菜单升级与实机扬声器验收待完成。
+
+| 产物路径 | 大小 | 固件版本 | 防砖桩 | 改动分区 | CRC32 | SHA-256 |
+|---|---|---|---|---|---|---|
+| `work/releases/unverified-osd-shutter-v37-r2/LUMEN.LMD` | 68.1 KiB (69,736 B) | - | - | - | `133e6ff7` | `9699d52fe429557c…` |
+| `work/releases/unverified-osd-shutter-v37-r2/SHUTTER.LMD` | 6.3 KiB (6,408 B) | - | - | - | `99d6d693` | `3bfe8f7c0690ba1d…` |
+| `work/releases/unverified-osd-shutter-v37-r2/ISPCLEAN.LMD` | 11.4 KiB (11,684 B) | - | - | - | `fda18626` | `b47f00980876b90e…` |
+| `work/releases/unverified-osd-shutter-v37-r2/FLSHFST.LMD` | 27.1 KiB (27,700 B) | - | - | - | `30687329` | `0f7816ae0918d988…` |

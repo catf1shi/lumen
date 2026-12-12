@@ -16,5 +16,6 @@
 - [141-AArch64链式动态Hook引擎与勘误洞分配器实现.md](141-AArch64链式动态Hook引擎与勘误洞分配器实现.md) — 141 · S5M2 V3.7 AArch64 链式动态 Hook 引擎与 `06` 勘误洞分配器（P1.2）
 - [143-S1M2E-ARRI-LogC3色彩管线与S5M2插件移植.md](143-S1M2E-ARRI-LogC3色彩管线与S5M2插件移植.md) — 143 · S1M2E ARRI LogC3 色彩管线定位与 S5M2 L3 插件化移植（`LOGC3.LMD`）
 - [144-S5M2插件基础设施ABI7与PS_MGR照片格调服务重构.md](144-S5M2插件基础设施ABI7与PS_MGR照片格调服务重构.md) — 144 · S5M2 插件基础设施 ABI v7 与 `PS_MGR` 照片格调单写者服务重构
-- [145-S5M2-P13机内OSD框架与Fn快捷键集成及ISP_CLEAN插件实现.md](145-S5M2-P13机内OSD框架与Fn快捷键集成及ISP_CLEAN插件实现.md) — 145 · S5M2 P1.3 机内 OSD 框架与原生 Fn 快捷键集成及 `ISP_CLEAN` 插件实现
+- [145-S5M2-P13机内OSD框架与Fn快捷键集成及ISP_CLEAN插件实现.md](145-S5M2-P13机内OSD框架与Fn快捷键集成及ISP_CLEAN插件实现.md) — 145 · 机内 OSD、原生 Fn、Core ABI v9 选项列表与 ISP Clean
 - [148-PS_MGR与A2_LogC3深度ISP审计与修复记录.md](148-PS_MGR与A2_LogC3深度ISP审计与修复记录.md) — 148 · `PS_MGR` 与 A2 / LogC3 深度 ISP 审计及修复记录
+- [149-闪光灯提速插件FLSHFST交接-2026-12-12.md](149-闪光灯提速插件FLSHFST交接-2026-12-12.md) — 149 · 闪光灯提速插件 `FLSHFST.LMD` 交接（2026-12-12）

@@ -164,11 +164,35 @@ def main(argv=None) -> int:
     ap.add_argument("--version", type=lambda s: int(s, 0), default=DEFAULT_VERSION, help="UPD version (default: 0x0380)")
     ap.add_argument("--loader1-optA", type=Path, default=None, help="Optional UPD package or raw 128 KiB V3.7 loader1-optA")
     ap.add_argument("--real-hardware", action="store_true", help="Enforce real-hardware boot_guard checks")
+    ap.add_argument("--shutter-lmd", type=Path, metavar="OUT",
+                    help="Build SHUTTER.LMD (plugin only unless --out also requests an L1 package)")
+    ap.add_argument("--osd-plugins", type=Path, metavar="DIR",
+                    help="Build the matching LUMEN, ISPCLEAN, FLSHFST and SHUTTER menu modules")
     args = ap.parse_args(argv)
 
     if args.list:
         print_registry()
         return 0
+    if args.osd_plugins:
+        from tools.packaging.build_lmod import build, TARGET_FW
+        from mods.plugins.isp_clean.build_plugin import build_isp_clean_lmd
+        from mods.plugins.flash_fast.build_plugin import build_flash_fast
+        from mods.plugins.shutter_sound.build_plugin import build_shutter
+
+        directory = args.osd_plugins
+        directory.mkdir(parents=True, exist_ok=True)
+        build(ROOT / "mods/sd_loader/core_main.c", "LUMEN", 4,
+              directory / "LUMEN.LMD", TARGET_FW, None)
+        build_isp_clean_lmd(directory / "ISPCLEAN.LMD")
+        build_flash_fast(directory / "FLSHFST.LMD")
+        build_shutter(directory / "SHUTTER.LMD")
+        if args.out is None and not args.shutter_lmd:
+            return 0
+    if args.shutter_lmd:
+        from mods.plugins.shutter_sound.build_plugin import build_shutter
+        build_shutter(args.shutter_lmd)
+        if args.out is None:
+            return 0
     if not args.key:
         ap.error("Missing --key (or LUMIX_KEY_HEX); see docs/79")
 

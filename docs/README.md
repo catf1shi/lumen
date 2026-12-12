@@ -30,15 +30,16 @@
 - [141-AArch64链式动态Hook引擎与勘误洞分配器实现.md](02-plugin-arch/141-AArch64链式动态Hook引擎与勘误洞分配器实现.md) — 141 · S5M2 V3.7 AArch64 链式动态 Hook 引擎与 `06` 勘误洞分配器（P1.2）
 - [143-S1M2E-ARRI-LogC3色彩管线与S5M2插件移植.md](02-plugin-arch/143-S1M2E-ARRI-LogC3色彩管线与S5M2插件移植.md) — 143 · S1M2E ARRI LogC3 色彩管线定位与 S5M2 L3 插件化移植（`LOGC3.LMD`）
 - [144-S5M2插件基础设施ABI7与PS_MGR照片格调服务重构.md](02-plugin-arch/144-S5M2插件基础设施ABI7与PS_MGR照片格调服务重构.md) — 144 · S5M2 插件基础设施 ABI v7 与 `PS_MGR` 照片格调单写者服务重构
-- [145-S5M2-P13机内OSD框架与Fn快捷键集成及ISP_CLEAN插件实现.md](02-plugin-arch/145-S5M2-P13机内OSD框架与Fn快捷键集成及ISP_CLEAN插件实现.md) — 145 · S5M2 P1.3 机内 OSD 框架与原生 Fn 快捷键集成及 `ISP_CLEAN` 插件实现
+- [145-S5M2-P13机内OSD框架与Fn快捷键集成及ISP_CLEAN插件实现.md](02-plugin-arch/145-S5M2-P13机内OSD框架与Fn快捷键集成及ISP_CLEAN插件实现.md) — 145 · 机内 OSD、原生 Fn、Core ABI v9 选项列表与 ISP Clean
 - [148-PS_MGR与A2_LogC3深度ISP审计与修复记录.md](02-plugin-arch/148-PS_MGR与A2_LogC3深度ISP审计与修复记录.md) — 148 · `PS_MGR` 与 A2 / LogC3 深度 ISP 审计及修复记录
+- [149-闪光灯提速插件FLSHFST交接-2026-12-12.md](02-plugin-arch/149-闪光灯提速插件FLSHFST交接-2026-12-12.md) — 149 · 闪光灯提速插件 `FLSHFST.LMD` 交接（2026-12-12）
 
 ## 三、相机功能逆向与录制/色彩研究（[`03-features/`](03-features/README.md)）
 
 - [08-mp4lite-4k60调查.md](03-features/08-mp4lite-4k60调查.md) — 08 · MP4(Lite) 4K60 解锁调查
 - [11-S9与S5M2固件对比.md](03-features/11-S9与S5M2固件对比.md) — 11 · S9 V2.1 与 S5M2 V3.7 固件包对比（首次实测）
 - [20-快门音免密钥突破.md](03-features/20-快门音免密钥突破.md) — 20 · 快门音免密钥修改突破（RAM 运行时重定向路线首个落地证明）
-- [31-S5M2换音效可行性.md](03-features/31-S5M2换音效可行性.md) — 27 · S5M2 能否照搬 S5 的"换快门声"方案：结论与路径
+- [31-S5M2换音效可行性.md](03-features/31-S5M2换音效可行性.md) — S5M2 V3.7 快门音资源表、48/96 kHz PCM 与 SHUTTER 文件选择页面
 - [32-MP4Lite-4K60解锁可行性.md](03-features/32-MP4Lite-4K60解锁可行性.md) — 28 · 给 S5M2 解锁「MP4(Lite) 4K60p」：可行性与路径
 - [44-从相机提取二进制与格式表.md](03-features/44-从相机提取二进制与格式表.md) — 44 · 从相机提取二进制（首次成功）与录像格式表
 - [45-格式表运行时改写的三个负结果.md](03-features/45-格式表运行时改写的三个负结果.md) — 45 · 在运行时改写格式表：三个负结果

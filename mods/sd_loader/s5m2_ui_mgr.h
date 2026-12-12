@@ -310,7 +310,7 @@ static inline int ui_tab_get_item(struct s5m2_ui_state *ui, u32 tab, u32 idx,
         u32 pos = 0u;
         u32 loaded_cnt = (lg && lg->magic == S5M2_LEDGER_MAGIC) ? lg->loaded_count : 0u;
         u32 listed_cnt = (lg && lg->magic == S5M2_LEDGER_MAGIC) ? lg->listed_count : 0u;
-        ui_u16_append_ascii(scratch, &pos, scratch_cap, "ABI v8 | ");
+        ui_u16_append_ascii(scratch, &pos, scratch_cap, "ABI v9 | ");
         ui_u16_append_u32(scratch, &pos, scratch_cap, loaded_cnt);
         ui_u16_append_ascii(scratch, &pos, scratch_cap, "/");
         ui_u16_append_u32(scratch, &pos, scratch_cap, listed_cnt);
@@ -438,6 +438,7 @@ static inline int ui_process_key_packet(struct s5m2_ui_state *ui,
     if ((pkt->bank0.press & (S5M2_K0_SHUTTER_HALF | S5M2_K0_SHUTTER_FULL)) != 0u) {
         u32 pass_s1 = pkt->bank0.press & S5M2_K0_SHUTTER_HALF;
         ui->open = 0u;
+        ui->option_open = 0;
         ui->dirty = 1u;
         ui->keys_intercepted++;
         ui_scrub_key_packet(pkt);
@@ -446,18 +447,45 @@ static inline int ui_process_key_packet(struct s5m2_ui_state *ui,
         return 1;
     }
 
-    /* Check dedicated Fn toggle-close or BACK/RETURN */
-    if (ui_check_close_fn_pressed(pkt, ops) ||
-        (pkt->bank0.press & S5M2_K0_DELETE) != 0u ||
-        (pkt->bank1.press & S5M2_K1_RETURN) != 0u) {
+    int back = (pkt->bank0.press & S5M2_K0_DELETE) || (pkt->bank1.press & S5M2_K1_RETURN);
+    int confirm = (pkt->bank0.press & S5M2_K0_SET) || (pkt->bank2.press & S5M2_K2_JOY_CENTER);
+    int up = (b0p & (S5M2_K0_UP | S5M2_K0_CTRL_DIAL_L)) ||
+             (b1p & (S5M2_K1_FRONT_DIAL_L | S5M2_K1_REAR_DIAL_L)) || (b2p & S5M2_K2_JOY_UP);
+    int down = (b0p & (S5M2_K0_DOWN | S5M2_K0_CTRL_DIAL_R)) ||
+               (b1p & (S5M2_K1_FRONT_DIAL_R | S5M2_K1_REAR_DIAL_R)) || (b2p & S5M2_K2_JOY_DOWN);
+    if (ui_check_close_fn_pressed(pkt, ops) || (back && !ui->option_open)) {
         ui->open = 0u;
+        ui->option_open = 0u;
         ui->dirty = 1u;
-        ui->keys_intercepted++;
-        ui_scrub_key_packet(pkt);
-        return 1;
-    }
-
-    if ((pkt->bank0.press & S5M2_K0_Q_MENU) != 0u) {
+    } else if (ui->option_open && !back && !confirm && !up && !down) {
+        goto consumed;
+    } else if (ui->option_open || (confirm && ui->focus_pane == S5M2_UI_FOCUS_LIST)) {
+        struct s5m2_osd_item_view item = {0};
+        u16 scratch[128];
+        int rc = ui_tab_get_item(ui, ui->active_tab, ui->selected_row, &item, scratch, 128, ops);
+        if (ui->option_open) {
+            if (back || rc || !item.options || ui->option_cursor >= item.option_count) {
+                ui->option_open = 0;
+            } else if (confirm) {
+                if (ui->pages[ui->active_tab].desc.on_action)
+                    ui->pages[ui->active_tab].desc.on_action(ui->selected_row,
+                        S5M2_OSD_ACT_SELECT + ui->option_cursor);
+                ui->option_open = 0;
+            } else if (up && ui->option_cursor > 0) {
+                --ui->option_cursor;
+            } else if (down && ui->option_cursor + 1 < item.option_count) {
+                ++ui->option_cursor;
+            } else {
+                goto consumed;
+            }
+        } else if (!rc && item.val_kind == S5M2_OSD_VAL_PRESET && item.option_count && item.options) {
+            ui->option_cursor = item.current_option < item.option_count ? item.current_option : 0;
+            ui->option_open = 1;
+        } else {
+            (void)ui_tab_activate(ui, ui->active_tab, ui->selected_row, ops);
+        }
+        ui->dirty = 1u;
+    } else if ((pkt->bank0.press & S5M2_K0_Q_MENU) != 0u) {
         if (ui->active_tab < ui->page_count &&
             ui->pages[ui->active_tab].active &&
             ui->pages[ui->active_tab].desc.on_action) {
@@ -470,9 +498,7 @@ static inline int ui_process_key_packet(struct s5m2_ui_state *ui,
     } else if ((b0p & S5M2_K0_RIGHT) != 0u || (b2p & S5M2_K2_JOY_RIGHT) != 0u) {
         ui->focus_pane = S5M2_UI_FOCUS_LIST;
         ui->dirty = 1u;
-    } else if ((b0p & (S5M2_K0_UP | S5M2_K0_CTRL_DIAL_L)) != 0u ||
-               (b1p & (S5M2_K1_FRONT_DIAL_L | S5M2_K1_REAR_DIAL_L)) != 0u ||
-               (b2p & S5M2_K2_JOY_UP) != 0u) {
+    } else if (up) {
         if (ui->focus_pane == S5M2_UI_FOCUS_NAV) {
             u32 old_tab = ui->active_tab;
             u32 new_tab = (old_tab == 0u) ? (total_tabs - 1u) : (old_tab - 1u);
@@ -490,9 +516,7 @@ static inline int ui_process_key_packet(struct s5m2_ui_state *ui,
             ui->selected_row = (ui->selected_row == 0u) ? (row_cnt - 1u) : (ui->selected_row - 1u);
         }
         ui->dirty = 1u;
-    } else if ((b0p & (S5M2_K0_DOWN | S5M2_K0_CTRL_DIAL_R)) != 0u ||
-               (b1p & (S5M2_K1_FRONT_DIAL_R | S5M2_K1_REAR_DIAL_R)) != 0u ||
-               (b2p & S5M2_K2_JOY_DOWN) != 0u) {
+    } else if (down) {
         if (ui->focus_pane == S5M2_UI_FOCUS_NAV) {
             u32 old_tab = ui->active_tab;
             u32 new_tab = (old_tab + 1u) % total_tabs;
@@ -510,16 +534,11 @@ static inline int ui_process_key_packet(struct s5m2_ui_state *ui,
             ui->selected_row = (ui->selected_row + 1u) % row_cnt;
         }
         ui->dirty = 1u;
-    } else if ((pkt->bank0.press & S5M2_K0_SET) != 0u ||
-               (pkt->bank2.press & S5M2_K2_JOY_CENTER) != 0u) {
-        if (ui->focus_pane == S5M2_UI_FOCUS_NAV) {
-            ui->focus_pane = S5M2_UI_FOCUS_LIST;
-        } else {
-            (void)ui_tab_activate(ui, ui->active_tab, ui->selected_row, ops);
-        }
+    } else if (confirm) {
+        ui->focus_pane = S5M2_UI_FOCUS_LIST;
         ui->dirty = 1u;
     }
-
+consumed:
     ui->keys_intercepted++;
     ui_scrub_key_packet(pkt);
     return 1;

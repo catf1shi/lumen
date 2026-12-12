@@ -845,6 +845,7 @@ static void hk_ui_mymenu_exec(void)
     if (s_ui && s_ui->magic == S5M2_UI_MAGIC &&
         *(const volatile u16 *)VA_MYMENU_CUR_SEL_ID == S5M2_MYMENU_ID_S5M2DK_OSD) {
         s_ui->open = 1u;
+        s_ui->option_open = 0u;
         s_ui->close_pending = 0u;
         s_ui->close_to_lv = 0u;
         s_ui->close_clean_cnt = 0u;
@@ -1144,6 +1145,7 @@ static void core_ui_unregister_owner(u32 owner_slot)
         return;
     for (i = 0u; i < S5M2_OSD_MAX_PAGES; i++) {
         if (s_ui->pages[i].active && s_ui->pages[i].owner_slot == owner_slot) {
+            if (s_ui->active_tab == i) s_ui->option_open = 0u;
             s_ui->pages[i].active = 0u;
             __asm__ volatile("dmb ishst" ::: "memory");
             core_zero(&s_ui->pages[i], (u32)sizeof(s_ui->pages[i]));
@@ -1248,6 +1250,7 @@ static void api_osd_set_open(int open)
         return;
     want = open ? 1u : 0u;
     s_ui->open = want;
+    s_ui->option_open = 0u;
     if (want != 0u) {
         s_ui->close_pending = 0u;
         s_ui->close_to_lv = 0u;

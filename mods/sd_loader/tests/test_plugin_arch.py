@@ -1663,6 +1663,8 @@ static int g_kv_writes = 0;
 static u32 g_last_alpha = 99u;
 static u32 g_last_hud = 99u;
 static u32 g_last_combo = 99u;
+_Static_assert(__builtin_offsetof(struct s5m2_ui_state, option_open) == 67288,
+               "update QEMU modal-state probe with the UI layout");
 static int g_quick_calls = 0;
 static int g_toggle_calls = 0;
 static int g_reset_calls = 0;
@@ -1671,15 +1673,21 @@ static int g_mod_toggles = 0;
 static u32 g_last_mod_idx = 99u;
 static struct s5m2_core_ledger g_ledger;
 
+static u32 choice = 1, commits;
 static u32 pg_cnt(void) { return 10u; }
 static int pg_item(u32 idx, struct s5m2_osd_item_view *out) {
-    (void)idx;
+    static const u16 *const options[] = {u"A", u"B", u"C"};
+    if (idx == 3) {
+        out->val_kind = S5M2_OSD_VAL_PRESET;
+        out->options = options; out->option_count = 3; out->current_option = choice;
+    }
     out->name_u16 = u"Item";
     return 0;
 }
 static int pg_act(u32 idx, u32 kind) {
     (void)idx;
-    if (kind == S5M2_OSD_ACT_QUICK) g_quick_calls++;
+    if (kind >= S5M2_OSD_ACT_SELECT) { choice = kind - S5M2_OSD_ACT_SELECT; commits++; }
+    else if (kind == S5M2_OSD_ACT_QUICK) g_quick_calls++;
     else if (kind == S5M2_OSD_ACT_RESET) g_reset_calls++;
     else g_toggle_calls++;
     return 0;
@@ -1808,6 +1816,19 @@ int main(void) {
     pkt.bank0.press = S5M2_K0_DOWN;
     ui_process_key_packet(&g_ui, &pkt, &k_ops);
     if (g_ui.selected_row != 0u) return 10;
+
+    g_ui.selected_row = 3;
+    pkt.bank0.press = S5M2_K0_SET; ui_process_key_packet(&g_ui,&pkt,&k_ops);
+    if (!g_ui.option_open || g_ui.option_cursor != 1 || commits) return 71;
+    pkt.bank0.press = S5M2_K0_DOWN; ui_process_key_packet(&g_ui,&pkt,&k_ops);
+    if (choice != 1 || g_ui.option_cursor != 2 || g_ui.selected_row != 3) return 72;
+    pkt.bank1.press = S5M2_K1_RETURN; ui_process_key_packet(&g_ui,&pkt,&k_ops);
+    if (!g_ui.open || g_ui.option_open || commits) return 73;
+    pkt.bank2.press = S5M2_K2_JOY_CENTER; ui_process_key_packet(&g_ui,&pkt,&k_ops);
+    pkt.bank1.repeat = S5M2_K1_FRONT_DIAL_L; ui_process_key_packet(&g_ui,&pkt,&k_ops);
+    pkt.bank0.press = S5M2_K0_SET; ui_process_key_packet(&g_ui,&pkt,&k_ops);
+    if (choice != 0 || commits != 1 || g_ui.option_open || !g_ui.open) return 74;
+    g_ui.selected_row = 0;
 
     /* SET toggles row 0 */
     memset(&pkt, 0, sizeof(pkt));
