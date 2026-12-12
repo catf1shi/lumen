@@ -998,12 +998,8 @@ static void hk_ui_process_key(u32 is_init, struct s5m2_key_packet *pkt)
     if (s_ui && s_ui->magic == S5M2_UI_MAGIC && !s_rt->pwroff_in_progress && !is_init && pkt) {
         const volatile u8 *mode = (const volatile u8 *)0x115D9B150ULL;
         u32 current = mode[0] | ((mode[6] & 1u) << 8);
-        if (s_ui->mode_valid && current != s_ui->last_mode) {
-            struct s5m2_osd_page_desc *p = ui_binding(s_ui,S5M2_OSD_KEEP);
-            if (p && p->on_action &&
-                p->on_action(s_ui->routes[S5M2_OSD_KEEP].first,S5M2_OSD_ACT_MODE_CHANGED))
-                s_ui->notice = MSG_ERROR;
-        }
+        if (s_ui->mode_valid && current != s_ui->last_mode && ui_mode_changed(s_ui))
+            s_ui->notice = MSG_ERROR;
         s_ui->last_mode = current;
         s_ui->mode_valid = 1;
     }
@@ -1148,57 +1144,28 @@ static void core_ui_recount_locked(void)
 
 static void core_ui_unregister_owner(u32 owner_slot)
 {
-    u32 i;
-    if (!s_ui || s_ui->magic != S5M2_UI_MAGIC)
-        return;
-    for (i = 0u; i < S5M2_OSD_MAX_PAGES; i++) {
-        if (s_ui->pages[i].active && s_ui->pages[i].owner_slot == owner_slot) {
-            ui_reset_navigation(s_ui);
-            ui_remove_routes(s_ui, i);
-            s_ui->pages[i].active = 0u;
-            __asm__ volatile("dmb ishst" ::: "memory");
-            core_zero(&s_ui->pages[i], (u32)sizeof(s_ui->pages[i]));
-        }
-    }
-    for (i = 0u; i < S5M2_OSD_MAX_HUDS; i++) {
-        if (s_ui->huds[i].active && s_ui->huds[i].owner_slot == owner_slot) {
-            s_ui->huds[i].active = 0u;
-            __asm__ volatile("dmb ishst" ::: "memory");
-            core_zero(&s_ui->huds[i], (u32)sizeof(s_ui->huds[i]));
-        }
-    }
+    ui_unregister_owner(s_ui,s_ledger,owner_slot);
     core_ui_recount_locked();
 }
 
 static int api_osd_register_page(const struct s5m2_osd_page_desc *desc)
 {
-    u32 i;
-    int slot = -1;
-    if (!s_ui || s_ui->magic != S5M2_UI_MAGIC || !desc || !desc->get_count || !desc->get_item)
-        return -1;
-    for (i = 0u; i < S5M2_OSD_MAX_PAGES; i++) {
-        if (s_ui->pages[i].active) {
-            if (s_ui->pages[i].owner_slot == s_current_owner) {
-                slot = (int)i;
-                break;
-            }
-        } else if (slot < 0) {
-            slot = (int)i;
-        }
-    }
-    if (slot < 0)
-        return -3;
-    s_ui->pages[slot].owner_slot = s_current_owner;
-    core_copy(&s_ui->pages[slot].desc, desc, (u32)sizeof(*desc));
-    __asm__ volatile("dmb ishst" ::: "memory");
-    s_ui->pages[slot].active = 1u;
-    core_ui_recount_locked();
+    int rc = ui_register_page(s_ui,s_ledger,s_current_owner,desc);
+    if (!rc) core_ui_recount_locked();
+    return rc;
+}
+
+/* v10 callers have already registered a page. Leave it in Extensions. */
+static int api_osd_legacy(const struct s5m2_osd_placement *items, u32 count)
+{
+    (void)items;
+    (void)count;
     return 0;
 }
 
-static int api_osd_place_rows(const struct s5m2_osd_placement *items, u32 count)
+static int api_osd_mount(const struct s5m2_osd_mount *items, u32 count)
 {
-    return ui_place_rows(s_ui, s_current_owner, items, count);
+    return ui_mount(s_ui,s_ledger,s_current_owner,items,count);
 }
 
 static int api_osd_register_hud(const struct s5m2_osd_hud_desc *desc)
@@ -1287,7 +1254,7 @@ static void core_ui_prepare(void)
 {
     u32 kv_v = 0u;
 
-    if (s_ui->magic != S5M2_UI_MAGIC) {
+    if (s_ui->magic != S5M2_UI_MAGIC || s_ui->ver != S5M2_UI_STATE_VER) {
         core_zero(s_ui, (u32)sizeof(*s_ui));
         s_ui->magic = S5M2_UI_MAGIC;
         s_ui->ver = S5M2_UI_STATE_VER;
@@ -1414,7 +1381,8 @@ static struct s5m2_core_api s_core_api = {
     .osd_clear_error = api_osd_clear_error,
     .osd_is_open = api_osd_is_open,
     .osd_set_open = api_osd_set_open,
-    .osd_place_rows = api_osd_place_rows,
+    .osd_place_rows = api_osd_legacy,
+    .osd_mount = api_osd_mount,
 };
 
 /* ---- P0.1: Warm Power-Off / Sleep Self-Cleanup (Zero SD I/O) ---- */
@@ -1598,6 +1566,10 @@ void core_on_poweroff_c(u32 mode)
         s_ui->fn_injected = 0u;
         s_ui->mymenu_injected = 0u;
         s_ui->magic = 0u;
+        core_zero(s_ui->mounts,sizeof(s_ui->mounts));
+        core_zero(s_ui->pages,sizeof(s_ui->pages));
+        core_zero(s_ui->huds,sizeof(s_ui->huds));
+        s_ui->tree_count = s_ui->page_count = s_ui->hud_count = 0;
         core_clean_dcache(s_ui, (u32)sizeof(*s_ui));
     }
 
@@ -2252,6 +2224,8 @@ int mod_main(const struct lmod_api *host_api)
     s_ledger->backup_used = s_rt->backup_used;
     s_ledger->arena_used_bytes = s_rt->arena.used_bytes;
     s_ledger->arena_active_blocks = s_rt->arena.active_blocks;
+    /* Resolve offline rows only after the complete ledger is available. */
+    ui_reindex(s_ui,s_ledger);
     /* 3c. Install Core UI/Fn hooks AFTER L3 plugins so PS_MGR stock anchor checks succeed */
     core_ui_install_hooks();
 

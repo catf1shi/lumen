@@ -140,11 +140,12 @@ static inline int ui_confirm(struct s5m2_ui_state *ui, u32 kind,
             if (p->active && p->desc.on_action && p->desc.on_action(0,S5M2_OSD_ACT_RESET))
                 rc = -1;
         }
-    } else if (kind == DLG_QUALITY || kind == DLG_FLASH) {
-        u32 t = kind == DLG_FLASH ? S5M2_OSD_FLASH : S5M2_OSD_PRESET;
-        struct s5m2_osd_page_desc *p = ui_binding(ui,t);
-        if (!p || !p->on_action) return -1;
-        rc = p->on_action(ui->routes[t].first,S5M2_OSD_ACT_RESET_PAGE);
+    } else if (kind == DLG_CATEGORY || kind == DLG_SUBPAGE) {
+        struct s5m2_osd_page_desc *page = 0;
+        u32 id = ui_screen_id(ui);
+        const struct s5m2_osd_mount *m = ui_reset_scope(ui,id,ops,&page);
+        if (!m || !page || !page->on_action || kind != ui_header_action(ui,id,ops)) return -1;
+        rc = page->on_action(m->first,S5M2_OSD_ACT_RESET_PAGE);
     } else return -1;
     if (!rc) ui->notice = MSG_RESET;
     return rc;
@@ -207,7 +208,7 @@ static inline int ui_process_key_packet(struct s5m2_ui_state *ui,
     u32 id = ui_screen_id(ui);
     struct ui_row r;
     if (ui->option_open) {
-        if (back || ui_get_row(ui,id,ui->selected_row,&r,ops) || !r.item.options ||
+        if (back || ui_get_row(ui,id,ui->selected_row,&r,ops) || r.disabled || !r.item.options ||
             ui->option_cursor >= r.item.option_count) ui->option_open = 0;
         else if (set) {
             if (ui_dispatch(ui,&r,ops,S5M2_OSD_ACT_SELECT+ui->option_cursor)) ui->notice = MSG_ERROR;

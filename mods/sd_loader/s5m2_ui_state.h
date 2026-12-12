@@ -11,7 +11,7 @@
 
 #include "core_api.h"
 
-#define S5M2_UI_STATE_VER        1u
+#define S5M2_UI_STATE_VER        2u
 #define S5M2_UI_TEXT_CACHE_CAP   32u
 #define S5M2_UI_DIAG_TITLE_CAP   48u
 
@@ -141,6 +141,18 @@ struct s5m2_ui_trace_entry {
     u64 arg0;
 };
 
+/* The sorted index contains only small references. Provider data lives in
+ * the owner slot. The offline catalog has no callable plugin pointers. */
+#define S5M2_UI_OFFLINE_CAP 16u
+#define S5M2_UI_TREE_CAP (S5M2_OSD_MAX_PAGES * S5M2_OSD_MAX_MOUNTS + S5M2_UI_OFFLINE_CAP)
+struct s5m2_ui_mount_set {
+    u32 count;
+    struct s5m2_osd_mount items[S5M2_OSD_MAX_MOUNTS];
+};
+struct s5m2_ui_ref {
+    u8 slot, index;
+};
+
 struct s5m2_ui_state {
     u32 magic;
     u32 ver;
@@ -267,19 +279,13 @@ struct s5m2_ui_state {
     /* Lumen v10. Preserve the offsets of the v8/v9 telemetry above. */
     u32 subpage, parent_row, dialog, accept, dark, notice;
     u32 kv_error, last_mode, mode_valid;
-    struct { u8 page_plus_one, first, count; } routes[S5M2_OSD_TARGET_COUNT];
+    /* v11 replaces the private v10 routes. No telemetry above moved. */
+    struct s5m2_ui_mount_set mounts[S5M2_OSD_MAX_PAGES];
+    struct s5m2_ui_ref tree[S5M2_UI_TREE_CAP];
+    u32 tree_count;
 };
 
 _Static_assert(sizeof(struct s5m2_ui_state) <= S5M2_UI_STATE_SIZE, "S5UI overflow");
-
-static inline void ui_reset_navigation(struct s5m2_ui_state *ui)
-{
-    ui->option_open = ui->option_cursor = ui->dialog = ui->accept = 0;
-    ui->subpage = ui->notice = ui->scroll_top = 0;
-    ui->active_tab = 0;
-    /* When ISP Clean is absent the first row is read-only. */
-    ui->selected_row = !ui->routes[S5M2_OSD_PRESET].page_plus_one;
-    ui->focus_pane = S5M2_UI_FOCUS_LIST;
-}
+_Static_assert(S5M2_OSD_MAX_ROWS <= 255u, "tab_sel stores byte offsets");
 
 #endif /* S5M2_UI_STATE_H */

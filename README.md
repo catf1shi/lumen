@@ -17,7 +17,8 @@
 
 ## 功能一览
 
-- **L2 Core 运行时（`LUMEN.LMD`，Core ABI v8）**：
+- **L2 Core 运行时（`LUMEN.LMD`，Core ABI v11）**：
+  - [四分类机内菜单与无彩色双主题](docs/02-plugin-arch/150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v11.md)。插件通过 `osd_mount()` 挂载行组和独立子页。
   - OpenVG + 原厂 FDL 矢量字库两栏机内 OSD 界面（原生接入「Fn 按钮设置」与「我的菜单」，支持热键唤起与按键防穿透拦截）；
   - 机内 Mods 管理器（读写 `/LUMIX/MODS/LIST.TXT` 实现插件启停持久化与状态展示）；
   - 动态 Hook 引擎与代码洞分配器、SMU 托管堆、A/B 双槽 KV 存储，以及 Guarded Setting（受保护设置开机恢复 / 关机零 SD I/O 安全回退）生命周期。
@@ -27,6 +28,8 @@
   - **`arri_logc3`**（`mods/plugins/arri_logc3/`）— **仅提供基于本地官方固件提取并编译的源码与脚本，不提供/不分发任何预编译 `LOGC3.LMD` 产物**；
   - **`LITE60.LMD`**（`mods/plugins/mp4lite_4k60/`）— 解锁 MP4 (Lite) 4K 60p 50Mbps 录制档位（接入 Guarded Setting 持久化与关机回退）；
   - **`ISPCLEAN.LMD`**（`mods/plugins/isp_clean/`）— ISP 画面洁净模式（直连机内 OSD 开关与配置持久化）。
+  - **`FLSHFST.LMD`**（`mods/plugins/flash_fast/`）— 闪光提速子页和连拍帧率显示。
+  - **`SHUTTER.LMD`**（`mods/plugins/shutter_sound/`）— 在拍摄页选择电子快门声。
 - **固件容器与开发工具链（`tools/`）**：
   - 官方 `.bin` UPD 容器全量并行解密解包（`upd_extract.py`）、5 轮 AES-CBC 加解密（`aes_pure.py`）、重打包（`build_package.py`）与 LMOD v1/v2 编译器（`build_lmod.py`）；
   - 引导链门禁（`boot_guard.py`、`nand_boot_guard.py`）与实验性防砖/救砖工具（`build_optA_loader1.py`、`build_sddat.py`、`make_recovery_card.py`）；

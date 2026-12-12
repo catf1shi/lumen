@@ -1,6 +1,6 @@
 # 145 · S5M2 P1.3 机内 OSD 框架与原生 Fn 快捷键集成及 `ISP_CLEAN` 插件实现
 
-> 当前菜单入口、双主题与插件路由见 [Lumen Core ABI v10](150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v10.md)。下文保留旧版布局与验证记录。
+> 当前菜单入口、双主题与插件路由见 [Lumen Core ABI v11](150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v11.md)。下文保留旧版布局与验证记录。
 
 ## OSD 选项接口（Core ABI v9 起）
 

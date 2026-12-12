@@ -1648,6 +1648,34 @@ int main(void) {
 
 class OsdUiAndIspCleanHostTests(unittest.TestCase):
     @unittest.skipUnless(HAS_CLANG, "clang required")
+    def test_category_mount_interaction_and_owner_lifecycle(self):
+        here = Path(__file__).parent
+        with tempfile.TemporaryDirectory() as td:
+            exe = Path(td) / "test_category"
+            subprocess.run(["clang", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                            str(here / "test_category_host.c"), str(here / "test_category_plugin.c"),
+                            "-o", str(exe)], check=True)
+            result = subprocess.run([str(exe)], check=True, text=True, stdout=subprocess.PIPE)
+            self.assertIn("Category API OK", result.stdout)
+
+    @unittest.skipUnless(HAS_CLANG, "clang required")
+    def test_standalone_category_plugin_build(self):
+        from tools.packaging.build_lmod import TARGET_FW, build, info
+
+        here = Path(__file__).parent
+        with tempfile.TemporaryDirectory() as td:
+            core = Path(td) / "LUMEN.LMD"
+            plugin = Path(td) / "CATTEST.LMD"
+            build(here.parent / "core_main.c", "LUMEN", 4, core, TARGET_FW, None)
+            before = core.read_bytes()
+            build(here / "test_category_plugin.c", "CATTEST", None, plugin, TARGET_FW, None, reloc=True)
+            self.assertIn("ABI=2", info(plugin))
+            self.assertIn("Test details".encode("utf-16-le"), plugin.read_bytes())
+            self.assertNotIn("Test details".encode("utf-16-le"), before)
+            self.assertNotIn(b"CATTEST", before)
+            self.assertEqual(core.read_bytes(), before)
+
+    @unittest.skipUnless(HAS_CLANG, "clang required")
     def test_lumen_achromatic_palette_and_contrast(self):
         # Exercise compiled paints and callbacks, including the independent
         # VG_CLEAR_COLOR path. Floating point here is host-only.
@@ -1725,6 +1753,7 @@ int main(void) {
 #include <stdint.h>
 #include "mods/sd_loader/s5m2_ui_mgr.h"
 #include "mods/sd_loader/s5m2_gset.h"
+#include "mods/plugins/isp_clean/isp_clean_plugin.c"
 
 static struct s5m2_ui_state g_ui;
 static int g_kv_writes = 0;
@@ -1743,8 +1772,23 @@ static struct s5m2_core_ledger g_ledger;
 
 _Static_assert(__builtin_offsetof(struct s5m2_core_api, osd_set_open) == 352, "v8/v9 API end");
 _Static_assert(__builtin_offsetof(struct s5m2_core_api, osd_place_rows) == 360, "v10 API tail");
+_Static_assert(__builtin_offsetof(struct s5m2_core_api, osd_mount) == 368, "v11 API tail");
+_Static_assert(S5M2_CORE_API_VER >= 11 && UI_MOUNT == 15 && UI_MODULES == 4 &&
+               UI_GUARD == 5 && UI_STATUS == 6, "QEMU v11 probe");
 _Static_assert(sizeof(struct s5m2_osd_page_desc) == 56, "v8 descriptor");
 _Static_assert(sizeof(struct s5m2_osd_item_view) == 64, "v9 view");
+_Static_assert(sizeof(struct s5m2_osd_mount) == 72, "v11 descriptor");
+_Static_assert(__builtin_offsetof(struct s5m2_ui_state, page_count) == 64 &&
+               __builtin_offsetof(struct s5m2_ui_state, hud_count) == 68 &&
+               __builtin_offsetof(struct s5m2_ui_state, pages) == 200 &&
+               sizeof(struct s5m2_ui_page_slot) == 64 &&
+               __builtin_offsetof(struct s5m2_ui_state, huds) == 712 &&
+               sizeof(((struct s5m2_ui_state *)0)->huds) == 128, "page and HUD cleanup probe");
+_Static_assert(__builtin_offsetof(struct s5m2_ui_state, mounts) == 67336 &&
+               __builtin_offsetof(struct s5m2_ui_mount_set, count) == 0 &&
+               sizeof(struct s5m2_ui_mount_set) == 872 &&
+               sizeof(((struct s5m2_ui_state *)0)->mounts) == 6976 &&
+               __builtin_offsetof(struct s5m2_ui_state, tree_count) == 74536, "mount cleanup probe");
 _Static_assert(__builtin_offsetof(struct s5m2_ui_state, last_mode) == 67324, "mode probe");
 _Static_assert(__builtin_offsetof(struct s5m2_ui_state, vg_ready) == 864, "VG probe");
 _Static_assert(__builtin_offsetof(struct s5m2_ui_state, last_vg_text_rc) == 65648, "FDL probe");
@@ -1845,9 +1889,7 @@ int main(void) {
     memset(&g_ui, 0, sizeof(g_ui));
     g_ui.magic = S5M2_UI_MAGIC;
     g_ui.hud_enabled = 1u;
-    g_ui.page_count = 1u;
-    g_ui.pages[0].active = 1u;
-    g_ui.pages[0].desc = k_pg;
+    if (ui_register_page(&g_ui,&g_ledger,3,&k_pg)) return 70;
     g_ui.subpage = UI_PLUGIN;
     g_ui.focus_pane = S5M2_UI_FOCUS_LIST;
 
@@ -1941,39 +1983,49 @@ int main(void) {
     CHECK(!ui_get_row(&g_ui,UI_PLUGIN,1,&row,&k_ops) && !row.item.options);
 
     /* Owner lookup, atomic registration, rejection and sparse page slots. */
-    const struct s5m2_osd_placement isp[] = {
-        {S5M2_OSD_PRESET,0,1}, {S5M2_OSD_BASIC,2,5}, {S5M2_OSD_ADVANCED,7,5},
-        {S5M2_OSD_KEEP,1,1}, {S5M2_OSD_LIMIT,12,1}
+    g_ledger.listed_count = 6;
+    strcpy(g_ledger.records[3].name,"ISPCLEAN.LMD");
+    strcpy(g_ledger.records[4].name,"FLSHFST.LMD");
+    strcpy(g_ledger.records[5].name,"SHUTTER.LMD");
+    const struct s5m2_osd_reset reset = {.prompt={u"Reset?"}};
+    const struct s5m2_osd_mount flash[] = {
+        {.category=UI_SHOOT, .order=100, .kind=S5M2_OSD_SUBPAGE, .count=5,
+         .title={u"Speed"}, .reset=&reset},
+        {.category=UI_DISPLAY, .order=100, .first=5, .count=1}
     };
-    const struct s5m2_osd_placement flash[] = {{S5M2_OSD_FLASH,0,5},{S5M2_OSD_BURST,5,1}};
-    const struct s5m2_osd_placement sound = {S5M2_OSD_SOUND,0,1};
-    const struct s5m2_osd_placement invalid[] = {{S5M2_OSD_KEEP,0,1},{S5M2_OSD_BASIC,9,5}};
-    CHECK(ui_place_rows(&g_ui,42,isp,5) == -1);
-    CHECK(ui_place_rows(&g_ui,0,isp,5) == -2);
+    const struct s5m2_osd_mount sound = {.category=UI_SHOOT,.order=200,.count=1};
+    const struct s5m2_osd_mount invalid[] = {
+        {.category=UI_SHOOT,.count=1}, {.category=UI_DISPLAY,.first=9,.count=5}
+    };
+    CHECK(ui_mount(&g_ui,&g_ledger,42,isp_menu,5) == -1);
+    CHECK(ui_mount(&g_ui,&g_ledger,3,isp_menu,5) == -2);
     g_ui.pages[0].desc.get_count = isp_cnt;
-    CHECK(!ui_place_rows(&g_ui,0,isp,5));
-    CHECK(ui_place_rows(&g_ui,0,invalid,2) == -2 && g_ui.routes[S5M2_OSD_KEEP].first == 1);
-    g_ui.pages[4] = g_ui.pages[0]; g_ui.pages[4].owner_slot = 7;
-    g_ui.pages[6] = g_ui.pages[0]; g_ui.pages[6].owner_slot = 9;
-    CHECK(ui_place_rows(&g_ui,7,isp,5) == -3);
-    CHECK(!ui_place_rows(&g_ui,7,flash,2) && !ui_place_rows(&g_ui,9,&sound,1));
+    CHECK(!ui_mount(&g_ui,&g_ledger,3,isp_menu,5));
+    CHECK(ui_mount(&g_ui,&g_ledger,3,invalid,2) == -2 && g_ui.mounts[0].count == 5);
+    g_ui.pages[4] = g_ui.pages[0]; g_ui.pages[4].owner_slot = 4;
+    g_ui.pages[6] = g_ui.pages[0]; g_ui.pages[6].owner_slot = 5;
+    CHECK(ui_mount(&g_ui,&g_ledger,4,isp_menu,5) == -3); /* conflicting inline reset */
+    CHECK(!ui_mount(&g_ui,&g_ledger,5,&sound,1) && !ui_mount(&g_ui,&g_ledger,4,flash,2));
     CHECK(ui_row_count(&g_ui,UI_QUALITY,&k_ops) == 4);
     CHECK(ui_row_count(&g_ui,UI_SHOOT,&k_ops) == 3);
     CHECK(ui_row_count(&g_ui,UI_DISPLAY,&k_ops) == 2);
     CHECK(ui_row_count(&g_ui,UI_EXTENSIONS,&k_ops) == 4);
     CHECK(!ui_get_row(&g_ui,UI_SHOOT,2,&row,&k_ops) && row.index == 12);
     CHECK(!ui_get_row(&g_ui,UI_DISPLAY,0,&row,&k_ops) && row.index == 5 && !row.disabled);
-    CHECK(!ui_get_row(&g_ui,UI_ADVANCED,4,&row,&k_ops) && row.index == 11);
+    CHECK(!ui_get_row(&g_ui,UI_QUALITY,1,&row,&k_ops) && row.meter_count == 5);
+    CHECK(row.index == UI_MOUNT+1 && row.icon == S5M2_ICON_BASIC);
+    CHECK(!ui_get_row(&g_ui,UI_MOUNT+2,4,&row,&k_ops) && row.index == 11);
+    CHECK(!ui_get_row(&g_ui,UI_SHOOT,0,&row,&k_ops) && row.index == UI_MOUNT+4);
 
     ui_reset_navigation(&g_ui);
     KEY(DOWN); KEY(SET);
-    CHECK(g_ui.subpage == UI_BASIC && !g_ui.selected_row);
+    CHECK(g_ui.subpage == UI_MOUNT+1 && !g_ui.selected_row);
     KEY(DELETE); CHECK(!g_ui.subpage && g_ui.selected_row == 1);
-    KEY(DISP); CHECK(g_ui.dialog == DLG_QUALITY && !g_ui.accept);
+    KEY(DISP); CHECK(g_ui.dialog == DLG_CATEGORY && !g_ui.accept);
     KEY(SET); CHECK(!page_resets);
     KEY(DISP); KEY(RIGHT); KEY(SET); CHECK(page_resets == 1 && !g_reset_calls);
     KEY(DELETE); KEY(DOWN); KEY(RIGHT); KEY(SET);
-    CHECK(g_ui.subpage == UI_FLASH);
+    CHECK(g_ui.subpage == UI_MOUNT+4);
     KEY(DISP); KEY(RIGHT); KEY(SET); CHECK(page_resets == 2);
     KEY(DELETE); KEY(DELETE); KEY(DOWN); KEY(SET); KEY(DOWN);
     CHECK(g_ui.active_tab == UI_DISPLAY && g_ui.selected_row == 1);
@@ -1984,7 +2036,7 @@ int main(void) {
     KEY(RIGHT); CHECK(g_kv_writes == 3);
     KEY(DELETE); KEY(DOWN); KEY(RIGHT); KEY(SET);
     CHECK(g_ui.subpage == UI_MODULES && !g_mod_toggles);
-    CHECK(ui_row_count(&g_ui,UI_MODULES,&k_ops) == 2);
+    CHECK(ui_row_count(&g_ui,UI_MODULES,&k_ops) == 5);
     CHECK(ui_is_protected_mod_name("pS_mGr.LmD") && ui_is_protected_mod_name("LUMEN.LMD"));
     CHECK(!ui_get_row(&g_ui,UI_MODULES,0,&row,&k_ops) && row.index == 1 && row.item.is_on);
     CHECK(!ui_get_row(&g_ui,UI_MODULES,1,&row,&k_ops) && row.index == 2 && !row.item.is_on);
@@ -2006,11 +2058,12 @@ int main(void) {
     KEY(DELETE); KEY(DOWN);
     CHECK(g_ui.active_tab == UI_QUALITY && g_ui.selected_row == 1);
     KEY(UP); KEY(UP); CHECK(g_ui.active_tab == UI_DISPLAY && g_ui.selected_row == 1);
-    ui_remove_routes(&g_ui,4); g_ui.pages[4].active = 0;
-    CHECK(!ui_binding(&g_ui,S5M2_OSD_BURST) && !ui_binding(&g_ui,S5M2_OSD_FLASH));
-    CHECK(ui_binding(&g_ui,S5M2_OSD_BASIC) && ui_binding(&g_ui,S5M2_OSD_SOUND));
+    ui_unregister_owner(&g_ui,&g_ledger,4);
+    CHECK(!g_ui.pages[4].active && !g_ui.mounts[4].count);
+    CHECK(g_ui.mounts[0].count == 5 && g_ui.mounts[6].count == 1);
     CHECK(!ui_get_row(&g_ui,UI_DISPLAY,0,&row,&k_ops) && row.disabled);
-    KEY(SET); KEY(UP); CHECK(g_ui.selected_row == 2);
+    KEY(SET); CHECK(g_ui.selected_row == 1);
+    KEY(UP); CHECK(g_ui.selected_row == 2);
 #undef KEY
 #undef CHECK
 

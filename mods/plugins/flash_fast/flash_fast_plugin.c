@@ -849,6 +849,26 @@ static void *const handlers[SITE_COUNT] = {
     [HIGH_VETO] = high_veto, [HIGH_RATE] = high_rate,
     [HIGH_INHIBIT] = high_inhibit, [FRAME_KEY] = frame_key, [RAW_KEY] = raw_key, [RESET_MODE] = reset_mode, [P4] = p4_selector,
 };
+static const struct s5m2_osd_row_style speed_styles[] = {
+    [PRESET]   = {S5M2_ICON_FLASH, S5M2_OSD_AUTO},
+    [CURTAIN]  = {S5M2_ICON_TIMER, S5M2_OSD_SEGMENTS},
+    [FASTLANE] = {S5M2_ICON_SPEED, S5M2_OSD_AUTO},
+    [SYNC]     = {S5M2_ICON_LINK, S5M2_OSD_SEGMENTS},
+    [BOOST]    = {S5M2_ICON_DISPLAY, S5M2_OSD_AUTO}
+};
+static const struct s5m2_osd_reset speed_reset = {
+    .prompt = {u"Reset Flash Fast?",u"重置闪光提速？"},
+    .detail = {u"Also turn off refresh boost",u"取景升频也将关闭"}
+};
+static const struct s5m2_osd_mount flash_menu[] = {
+    {.category=S5M2_OSD_SHOOT, .order=100, .kind=S5M2_OSD_SUBPAGE,
+     .first=PRESET, .count=BOOST-PRESET+1, .icon=S5M2_ICON_FLASH,
+     .title={u"Flash Fast",u"闪光提速"}, .summary=S5M2_OSD_SUMMARY_VALUE,
+     .styles=speed_styles, .style_count=COUNT(speed_styles), .reset=&speed_reset},
+    {.category=S5M2_OSD_DISPLAY, .order=100, .first=BURST_HUD, .count=1,
+     .icon=S5M2_ICON_BURST, .note={u"Average fps and last shot interval",u"平均帧率与最近两张的间隔"}}
+};
+
 int mod_main(const struct s5m2_core_api *core) {
     if (!core || core->magic != S5M2_CORE_API_MAGIC || core->api_ver < 8 ||
         core->fw_ver != LMOD_TARGET_FW ||
@@ -900,13 +920,8 @@ int mod_main(const struct s5m2_core_api *core) {
     rc = api->register_deinit(on_deinit);
     if (!rc)
         rc = api->osd_register_page(&page);
-    if (!rc && api->api_ver >= 10 && api->osd_place_rows) {
-        static const struct s5m2_osd_placement places[] = {
-            {S5M2_OSD_FLASH, PRESET, BOOST-PRESET+1},
-            {S5M2_OSD_BURST, BURST_HUD, 1}
-        };
-        rc = api->osd_place_rows(places, COUNT(places));
-    }
+    if (!rc && api->api_ver >= 11 && api->osd_mount)
+        rc = api->osd_mount(flash_menu, COUNT(flash_menu));
     if (!rc)
         rc = api->osd_register_hud(&overlay);
     if (rc)

@@ -17,7 +17,8 @@ Open-source RTOS hot-loading micro-loader, L3 feature plugins, firmware decrypt/
 
 ## Features
 
-- **L2 Core Runtime (`LUMEN.LMD`, Core ABI v8)**:
+- **L2 Core Runtime (`LUMEN.LMD`, Core ABI v11)**:
+  - The [four-category menu](docs/02-plugin-arch/150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v11.md) supports light and dark grayscale themes. Plugins use `osd_mount()` to add inline controls or subpages.
   - Native two-column OpenVG OSD using Panasonic's built-in FDL vector fonts (integrated into "Fn Button Set" and "My Menu", with fallback hotkey and key pass-through isolation);
   - In-camera Mods manager (persists plugin toggles back to `/LUMIX/MODS/LIST.TXT`);
   - Dynamic hook engine and code-arena allocator, SMU-managed heap, A/B ping-pong KV store, and Guarded Setting lifecycle (boot restore + zero SD I/O power-off rollback).
@@ -27,6 +28,8 @@ Open-source RTOS hot-loading micro-loader, L3 feature plugins, firmware decrypt/
   - **`arri_logc3`** (`mods/plugins/arri_logc3/`) — **Build recipe only: source & script to extract and compile locally from your own official firmware; NO prebuilt `LOGC3.LMD` binary is provided or distributed**;
   - **`LITE60.LMD`** (`mods/plugins/mp4lite_4k60/`) — Unlocks MP4 (Lite) 4K 60p 50Mbps recording with Guarded Setting persistence and rollback;
   - **`ISPCLEAN.LMD`** (`mods/plugins/isp_clean/`) — ISP Clean mode controllable directly from the in-camera OSD.
+  - **`FLSHFST.LMD`** (`mods/plugins/flash_fast/`) adds the Flash Fast subpage and burst frame rate display.
+  - **`SHUTTER.LMD`** (`mods/plugins/shutter_sound/`) adds electronic shutter sound selection to Shooting.
 - **Firmware Container & Tooling (`tools/`)**:
   - Parallel UPD decrypt/extract (`upd_extract.py`), 5-round AES-CBC crypto (`aes_pure.py`), package builder (`build_package.py`), and LMOD v1/v2 toolchain (`build_lmod.py`);
   - Boot-chain guards (`boot_guard.py`, `nand_boot_guard.py`) and experimental anti-brick/recovery tools (`build_optA_loader1.py`, `build_sddat.py`, `make_recovery_card.py`);
