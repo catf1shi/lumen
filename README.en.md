@@ -39,6 +39,19 @@ Open-source RTOS hot-loading micro-loader, L3 feature plugins, firmware decrypt/
   - `s5m2-emulator/` — Custom QEMU S5M2 machine (Cortex-A53, GICv3, framebuffer, SD, key input) used by `mods/verify_qemu.py`.
   - `docs/` — Full research documentation organized into 7 categories; see [docs/README.md](docs/README.md).
 
+## In-Camera Usage
+
+After flashing the Stage-1 loader and placing `/LUMIX/` on your SD card, boot the camera and open **Lumen** via either of the two native entry points (both are persisted via SD A/B KV and **never intrude into stock Main Menu categories**; removing the SD card restores stock behavior):
+
+1. **Long-Press Fn Shortcut (Fn Button Set)**:
+   - In Live View, **long-press any customizable Fn button** (or go to `Fn Button Set → Setting in REC mode`), select **`Lumen`** from the function list, and assign it to that button.
+   - Press the assigned Fn button to open Lumen; press it again to close, or half-press the shutter to close and pass through S1 AF.
+2. **My Menu (Non-Intrusive Entry)**:
+   - Open **`My Menu (User Icon) → My Menu Setting → Add`**, where **`Lumen`** appears as an independent category entry without modifying or polluting any existing stock menu directory.
+   - Once added, launch Lumen directly from **My Menu**.
+3. **Navigation**:
+   - Use Up/Down, dials, or the joystick to navigate, `SET` to enter a subpage or confirm, Left/Right to toggle switches or options inline, and `BACK` to step back.
+
 ## Repository Layout
 
 - `mods/` — Stage-1 L1 base (`sd_loader/`), shared services (`photo_style_mgr/`), L3 plugins (`plugins/`), conflict-checked firmware builder (`build.py`), and QEMU verification (`verify_qemu.py`).
