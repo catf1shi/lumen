@@ -1942,6 +1942,17 @@ int mod_main(const struct lmod_api *host_api)
     if (!host_api || !host_api->file_read || !host_api->file_write)
         return -1;
 
+    /* Stage the manifest before resetting the ledger, KV or UI. A failed
+     * read on a live Core must not look like removing every plugin. The
+     * first S5M2_KV_WIRE_MAX bytes are reused by kv_init below. */
+    u8 *list = io + S5M2_KV_WIRE_MAX;
+    _Static_assert(S5M2_KV_WIRE_MAX + 4096u <= S5M2_CORE_IO_SIZE, "LIST staging");
+    if (host_api->file_read("\\LUMIX\\MODS\\LIST.TXT", list, 4096u, &list_len) || !list_len) {
+        if (s_host_api && s_rt->magic == S5M2_CORE_RT_MAGIC)
+            return 0;
+        list_len = 0u;
+    }
+
     if (s_ledger->magic == S5M2_LEDGER_MAGIC) {
         prev_count = s_ledger->listed_count;
         if (prev_count > S5M2_CORE_MAX_PLUGINS)
@@ -2000,9 +2011,9 @@ int mod_main(const struct lmod_api *host_api)
     core_ui_prepare();
 
     /* 2. Parse \LUMIX\MODS\LIST.TXT strictly */
-    if (api_file_read("\\LUMIX\\MODS\\LIST.TXT", io, 4096u, &list_len) == 0 && list_len > 0u) {
+    if (list_len) {
         s_ledger->list_found = 1u;
-        s_ledger->listed_count = parse_list_txt(io, list_len);
+        s_ledger->listed_count = parse_list_txt(list, list_len);
     }
 
     /* 2b. Unload any previously resident owner whose slot was removed, disabled, or changed name */
@@ -2235,7 +2246,8 @@ int mod_main(const struct lmod_api *host_api)
 
     /* 4. Strategy A prune disabled plugin namespaces (keep Core's own "s5m2dk" UI/Fn KV) */
     enabled_ptrs[s_ledger->listed_count] = "s5m2dk";
-    (void)s5m2_kv_prune_disabled(&s_kv, enabled_ptrs, s_ledger->listed_count + 1u);
+    if (list_len)
+        (void)s5m2_kv_prune_disabled(&s_kv, enabled_ptrs, s_ledger->listed_count + 1u);
     s_ledger->kv_active_slot = s_kv.active_slot;
     s_ledger->kv_generation = s_kv.generation;
     s_ledger->kv_flush_count = s_kv.flush_count;

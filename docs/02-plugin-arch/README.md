@@ -20,3 +20,4 @@
 - [148-PS_MGR与A2_LogC3深度ISP审计与修复记录.md](148-PS_MGR与A2_LogC3深度ISP审计与修复记录.md) — 148 · `PS_MGR` 与 A2 / LogC3 深度 ISP 审计及修复记录
 - [149-闪光灯提速插件FLSHFST交接-2026-12-12.md](149-闪光灯提速插件FLSHFST交接-2026-12-12.md) — 149 · 闪光灯提速插件 `FLSHFST.LMD` 交接（2026-12-12）
 - [150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v11.md](150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v11.md) — 150 · Lumen 四分类机内菜单、双主题无彩色高亮、Core ABI v11 通用分类挂载与 QEMU 验证
+- [151-L1挂载互斥与Phase-2重入.md](151-L1挂载互斥与Phase-2重入.md) — 151 · L1 挂载互斥与 Phase-2 重入、驻留 Core 保护和失败重试

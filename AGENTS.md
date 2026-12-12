@@ -72,7 +72,8 @@
 | **两文件 SD 救砖卡（`/SD.DAT` + 固件 `.BIN`）实现与验证** | [docs/131](docs/01-specs/131-两文件SD救砖卡-SD_DAT加固件BIN实现与验证.md) |
 | **加固版 optA 桩 / 双基线跳签 / USB ACM 调试工具** | [docs/132](docs/01-specs/132-外部V5吸收-加固桩与跳签及ACM调试工具.md) |
 | **固件可用空间账本（146×4KiB 代码洞）与 `rfs2` 安全扩容规范** | [docs/133](docs/01-specs/133-固件可用空间账本与rfs2安全扩容规范.md) |
-| **RTOS 微加载器 `sd_loader` 落地与 QEMU 验证** | [docs/135](docs/02-plugin-arch/135-RTOS微加载器-sd_loader落地与QEMU验证.md) |
+| **L1 挂载互斥、Phase-2 重入与驻留 Core 保护** | [docs/151](docs/02-plugin-arch/151-L1挂载互斥与Phase-2重入.md) |
+| **RTOS 微加载器 `sd_loader` 初版落地与 QEMU 验证** | [docs/135](docs/02-plugin-arch/135-RTOS微加载器-sd_loader落地与QEMU验证.md) |
 | **S5M2 插件化架构设计（借鉴 Luminol、A/B KV 与 4K60 示例）** | [docs/137](docs/02-plugin-arch/137-S5M2插件化架构设计-借鉴Luminol与MP4Lite4K60示例.md) |
 | **CineLike A2 插件化（`CINEA2.LMD` + 纯 L1 双插件闭环）** | [docs/138](docs/02-plugin-arch/138-CineLikeA2插件化-CINEA2_LMD与纯L1双插件闭环验证.md) |
 | **RTOS 托管堆（SMU 批发堆）、暖关机自清理与 `--reloc`（ABI v5）** | [docs/139](docs/02-plugin-arch/139-RTOS官方DRAM批发堆-SMU逆向与托管堆实现.md)、[docs/140](docs/02-plugin-arch/140-暖关机自清理与LMODv2零基址重定位实现.md) |
@@ -104,7 +105,7 @@
 ## 脚本速查（`mods/` 功能脚本 vs `tools/` 通用工具）
 
 - **固件功能脚本（`mods/`）**：
-  - 统一打包与回归：`mods/build.py`（`--all-plugins DIR` / `--osd-plugins DIR` / `--list` / `--features all` / `--loader1-optA` / `--real-hardware`）、`mods/verify_qemu.py`（`--verify-osd-isp` / `--verify-lumen-restore` / `--preview-tabs --lumen-zh` / `--lumen-scenario reset-disable|missing-flash|category-plugin`）、`mods/test_mods.py`
+  - 统一打包与回归：`mods/build.py`（`--all-plugins DIR` / `--osd-plugins DIR` / `--list` / `--features all` / `--loader1-optA` / `--real-hardware`）、`mods/verify_qemu.py`（`--verify-lmod-reentry` / `--verify-osd-isp` / `--verify-lumen-restore` / `--preview-tabs --lumen-zh` / `--lumen-scenario reset-disable|missing-flash|category-plugin`）、`mods/test_mods.py`
   - L1+L2 微加载器底座与 Core ABI：`mods/sd_loader/`（测试与测试插件：`mods/sd_loader/tests/`；新 L1 脚手架：`mods/_template/`）
   - 机内菜单见 `mods/sd_loader/core_api.h` 与 `s5m2_ui_{mount,menu,mgr,state,lumen,icons,render}.h`。L3 先 `osd_register_page()`，再用 v11 `osd_mount()` 声明分类、行组和子页。仅注册页面时自动进入扩展。新增插件参照 [CATTEST](mods/sd_loader/tests/test_category_plugin.c)，无需修改 Core 或预留槽位
   - L3 共享服务与功能插件：`mods/photo_style_mgr/`（含 `openvg_glyph.py`）、`mods/plugins/{cinelike_a2,arri_logc3,mp4lite_4k60,isp_clean,flash_fast,shutter_sound}/`

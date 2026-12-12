@@ -73,7 +73,7 @@ STT_FUNC = 2
 FORBIDDEN_PREFIXES = (
     # floating point / SIMD mnemonics
     "f", "sq", "uq", "suq", "usq", "shl", "sri", "sli", "sqdmlal", "fcmeq",
-    # atomics: neither the ARMv8.1 LSE forms nor the exclusive-monitor forms are used
+    # Atomics are forbidden by default, including all LSE forms.
     "cas", "swp", "ldadd", "ldclr", "ldeor", "ldset", "ldsmax", "ldsmin",
     "ldumax", "ldumin", "stadd", "stclr", "steor", "stset", "stsmax", "stsmin",
     "stumax", "stumin", "ldxr", "ldaxr", "ldxp", "ldaxp", "stxr", "stlxr",
@@ -235,7 +235,21 @@ def executable_ranges(data: bytes, base_va: int, require_symbol: str = "mod_main
     return ranges
 
 
-def audit_instructions(payload: bytes, load_va: int, ranges: list[tuple[int, int]]) -> None:
+# Only the fixed L1 trampoline can use these ARMv8.0 instructions. Check
+# offsets AND operands, including removal, and keep the module audit strict.
+_L1_LOCK = {
+    0x58: 0x885FFD4B,  # ldaxr w11, [x10]
+    0x64: 0xD5033F5F,  # clrex
+    0x6C: 0x880B7D4C,  # stxr w11, w12, [x10]
+    0x94: 0x889FFD5F,  # stlr wzr, [x10]
+}
+
+
+def audit_instructions(payload: bytes, load_va: int, ranges: list[tuple[int, int]],
+                       *, l1_entry: bool = False) -> None:
+    expected = _L1_LOCK.copy() if l1_entry else {}
+    if l1_entry and load_va != BASE06 + LOADER_HOLE[0]:
+        raise ValueError("L1 entry outside loader hole")
     capstone_path = str(REPO / "work" / "capstone")
     if capstone_path not in sys.path:
         sys.path.insert(0, capstone_path)
@@ -251,7 +265,11 @@ def audit_instructions(payload: bytes, load_va: int, ranges: list[tuple[int, int
         for start, end in ranges:
             address = load_va + start
             for insn in disasm.disasm(payload[start:end], address):
-                if (
+                lock_word = expected.pop(insn.address - load_va, None)
+                if lock_word is not None:
+                    if insn.bytes != struct.pack("<I", lock_word):
+                        raise ValueError(f"L1 lock instruction mismatch at 0x{insn.address:x}")
+                elif (
                     insn.mnemonic.startswith(FORBIDDEN_PREFIXES)
                     or FP_VECTOR_REG.search(insn.op_str)
                     or forbidden_groups.intersection(insn.groups)
@@ -260,6 +278,8 @@ def audit_instructions(payload: bytes, load_va: int, ranges: list[tuple[int, int
                 address += insn.size
             if address != load_va + end:
                 raise ValueError(f"undecodable AArch64 instruction at 0x{address:x}")
+        if expected:
+            raise ValueError("incomplete L1 lock sequence")
     except CsError as exc:
         raise ValueError(f"Capstone audit failed: {exc}") from exc
 
@@ -472,7 +492,9 @@ def compile_link(src: Path, base_va: int, require_symbol: str | None = None,
     """Link freestanding AArch64 C with a source-defined .text.entry section."""
     with tempfile.TemporaryDirectory(prefix="build-lmod-") as tmp:
         obj = Path(tmp) / "source.o"
-        extra: list[str] = []
+        l1_entry = (require_symbol == "lmod_entry" and
+                    src.resolve() == REPO / "mods/sd_loader/loader.c")
+        extra: list[str] = ["-Oz"] if l1_entry else []
         for inc in include_dirs:
             extra.extend(["-I", str(Path(inc).absolute())])
         if force_text_entry:
@@ -484,7 +506,7 @@ def compile_link(src: Path, base_va: int, require_symbol: str | None = None,
             data = obj.read_bytes()
             ranges = executable_ranges(data, base_va, require_symbol)
             flat, total, symbols = _link_object(obj, base_va)
-            audit_instructions(flat, base_va, ranges)
+            audit_instructions(flat, base_va, ranges, l1_entry=l1_entry)
             return flat, total, symbols
         return _link_object(obj, base_va)
 

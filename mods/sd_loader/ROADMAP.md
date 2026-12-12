@@ -283,7 +283,7 @@
 1. **L1 极简与最小入侵铁律 + L1 合并升级纪律**：业务功能永远不下沉到 L1；L1 绝不改动 `05_program`、`07_postboot1`、`26_osdover`、`27_osddata`、`boot/loader1~3/storage`（`01_loader1` 仅允许同版本 `loader1-optA`）。**严禁为单个小需求反复重刷 L1 NAND**：所有确需修改 `loader.c` 的需求（如 P2.1 双卡槽回退）统一积攒为一次规划好的 L1 v2 合并发布，其余演进全部只改 SD 卡侧 L2 Core 与工具链。
 2. **代码与大块数据严格物理分离**：可执行插件代码**只**运行于已实证无 `PXN` 的 Tier-2 连续 RWX 代码池（可按需向 `0x102BE0000..0x1036FFFFF` 原地扩池，搭配 `06` 勘误洞放 16 B 远跳桩）；大块运行期数据与临时缓冲按需走 P3.1 SMU `16 MiB` 托管堆（纯 RW 数据语义，**不在 SMU 堆执行代码**）。
 3. **ASCII 8.3 大写路径铁律**：尽管 64 GiB exFAT 实测可兼容 `.LMOD`，但 FAT32 下非 8.3 路径会被 RTOS DFS 解析器以 `0xA402` 直接拒收；所有 SD 卡常驻文件（`S5M2DK.LMD`、`LIST.TXT`、`UD_A.BIN`、`UD_B.BIN`、`*.LMD`）必须严格遵守 **ASCII 8.3 大写**。
-4. **默认零 FP / SIMD / LSE 指令审计**：L1、L2 Core 与未明确声明需要的 L3 插件必须继续通过 `tools/build_lmod.py` 的 Capstone 指令审计（禁 FP/SIMD、禁 LSE/exclusive monitor 原子指令、禁止未定义外部符号）。
+4. **默认零 FP / SIMD / LSE 指令审计**：L1、L2 Core 与 L3 插件必须通过 `tools/packaging/build_lmod.py` 的指令和符号审计。仅 [L1 挂载入口](../../docs/02-plugin-arch/151-L1挂载互斥与Phase-2重入.md) 允许四条固定位置与编码的 ARMv8.0 同步指令。
 5. **融合构建零字节冲突**：每次改动 `mods/sd_loader/` 都必须通过 `python3 mods/build.py --features all`（`compose_mods()` 逐字节冲突检测）与 `python3 -m unittest mods/test_mods.py tools/test_boot_guard.py mods.sd_loader.test_sd_loader`。
 6. **QEMU 四道验证门全回归**：涉及底座或加载链路改动时，必须按 `AGENTS.md` 执行完整闭环：`tools/boot_guard.py` 打包闸门 → 官方安装器菜单刷入 → `tools/nand_boot_guard.py` 刷后引导链复核 → 冷启动全功能矩阵（含多插件、无卡原厂对照与 `Playback` 安全键熔断）+ 截图自证。
 7. **外部参考许可证隔离、独立复核与受保护设置强制门禁**：

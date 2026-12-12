@@ -20,6 +20,7 @@ if str(ROOT) not in sys.path:
 from mods.registry import ModContext, ModVerifyError, compose_mods  # noqa: E402
 
 import mods.sd_loader as sl  # noqa: E402
+from mods.sd_loader.tests.mount_harness import MountExecutionTests  # noqa: E402,F401
 
 DEC = Path(os.environ.get("S5M2_DEC_V37", str(ROOT / "work/dec_v37_full")))
 HAS_ASSETS = (DEC / "05_program.bin").is_file() and (DEC / "06_compress_pr_raw.bin").is_file()
@@ -71,6 +72,25 @@ class ContractTests(unittest.TestCase):
                 self.assertEqual(part, part.upper(), f"{path}: must be uppercase")
                 self.assertLessEqual(len(stem), 8, f"{path}: base name > 8")
                 self.assertLessEqual(len(ext), 3, f"{path}: 8.3 extension must be <= 3")
+
+    @unittest.skipUnless(HAS_CLANG, "clang missing")
+    def test_exclusives_are_pinned_to_l1_entry(self):
+        from tools.packaging.build_lmod import audit_instructions
+
+        flat = sl.SdLoaderMod().build_loader()
+        entry = [(0, 0xDC)]
+        with self.assertRaisesRegex(ValueError, "forbidden instruction"):
+            audit_instructions(flat, sl.LOADER_VA, entry)
+        for off in (0x58, 0x64, 0x6C, 0x94):
+            with self.subTest(off=off), self.assertRaisesRegex(ValueError, "lock instruction"):
+                bad = bytearray(flat)
+                struct.pack_into("<I", bad, off, 0xD503201F)  # nop
+                audit_instructions(bad, sl.LOADER_VA, entry, l1_entry=True)
+        for word in (0x885FFD4B, 0xF8200020, 0x1E602800, 0x4E201C00):
+            with self.subTest(word=word), self.assertRaisesRegex(ValueError, "forbidden instruction"):
+                bad = bytearray(flat)
+                struct.pack_into("<I", bad, 0x98, word)
+                audit_instructions(bad, sl.LOADER_VA, entry, l1_entry=True)
 
     @unittest.skipUnless(HAS_CLANG, "clang missing")
     def test_loader_fits_hole_and_admits_dual_sd_slots(self):

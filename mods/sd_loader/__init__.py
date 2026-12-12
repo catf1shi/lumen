@@ -3,10 +3,9 @@
 The whole feature is:
 
   * one branch instruction patched over the unlocked common exit of DFS_Mount
-    (06+0x4FE84C, VA 0x11CF3484C).  It runs after every mount path (cold Phase-1
-    fast-mount AND warm-reboot Phase-2 IPC mount) once dfs_tab is populated and
-    the per-drive mutex is released;
-  * a 3.2 KiB freestanding routine placed into an otherwise unreachable 4 KiB
+    (06+0x4FE84C, VA 0x11CF3484C).  It covers Phase-1 and Phase-2 after
+    drive registration and release of the per-drive mutex;
+  * a freestanding routine placed into an otherwise unreachable 4 KiB
     errata-trampoline zero area at 06+0x174040;
   * a Tier-2 DRAM state/stack/IOBUF/scratch block at 0x102900000..0x102917000
     (leaving 06+0x21A7550..0x21BE550 100% stock untouched).
@@ -14,11 +13,10 @@ The whole feature is:
 At runtime the routine reads `\\LUMIX\\LUMEN.LMD` (8.3 name; the RTOS path parser
 rejects the 4-character `.LMOD` extension with 0xA402) from SD slot 1 first,
 falling back to SD slot 2 if slot 1 is empty or has no `LUMEN.LMD`.  It validates
-the 64-byte header, verifies CRC32, copies the payload into one of four module
-slots (also errata zero areas), flushes the I-cache and calls
-`mod_main(&lmod_api)`.  Any failure leaves memory untouched and the caller continues
-into the original function: no card, no file, bad header, bad CRC all mean "boot as
-stock".
+the 64-byte header and CRC32 before calling mod_main. The entry lock covers
+initialization and the entire shared stack lifetime. Same-drive remounts check
+the pinned header and streamed CRC, then re-enter the resident module without
+replacing its code or zeroing its BSS.
 
 Kept intentionally disjoint from `cinelike_a2` (06+0x818000 page, 0x21ED360+ data)
 and `mp4lite_4k60` (06+0x550108 hook, 07/27 tables); `compose_mods()` asserts it.

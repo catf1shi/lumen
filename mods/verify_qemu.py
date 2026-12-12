@@ -532,6 +532,12 @@ class LumenProbe:
                     if self.cam.words(self.UI+16, 1)[0] != was_open:
                         break
                     continue
+                # A release packet alone can increment keys_intercepted.
+                # Only retry BACK while the same subpage is still open.
+                if key == "esc" and page and not picker and not dialog:
+                    if actual[1] == page and self.cam.words(self.UI+16, 1)[0] == was_open:
+                        continue
+                    break
                 if field is None:
                     if not dialog and self.cam.words(self.UI+56, 1)[0] == received:
                         print("    no guest key packet for", key, flush=True)
@@ -2267,6 +2273,13 @@ def cmd_coldboot(args) -> int:
                                 assert words[3] == 0, "LMOD loader still busy"
                             assert words[6] == args.lmod_expect_rc, (
                                 f"LMOD last_rc={words[6]}, expected {args.lmod_expect_rc}")
+                        if args.verify_lmod_reentry:
+                            probe = out / "_lmod_probe.bin"
+                            cam.command("pmemsave", val=args.lmod_state_pa + 0x12C, size=4, filename=str(probe))
+                            probe_rc = int.from_bytes(probe.read_bytes(), "little")
+                            assert words[1] == 3 and words[8] >= 2 and probe_rc == 0, (
+                                f"expected successful L1 re-entry, version={words[1]} "
+                                f"loaded={words[8]} probe_rc={probe_rc}")
                         if args.lmod_expect_flags_mask:
                             assert (words[7] & args.lmod_expect_flags_mask) == args.lmod_expect_flags_val, (
                                 f"LMOD flags={words[7]:#x} & {args.lmod_expect_flags_mask:#x} != {args.lmod_expect_flags_val:#x}"
@@ -2495,6 +2508,9 @@ def cmd_coldboot(args) -> int:
                             flush=True,
                         )
                         assert h_magic == 0x50483553, f"Bad heap magic {h_magic:#010x}"
+                        if args.verify_lmod_reentry:
+                            assert h_reused >= 1, "Core did not reuse its managed heap on re-entry"
+                            print("  [LMOD] Phase-2 re-entry and heap reuse verified", flush=True)
                         if args.heap_expect_slab_size is not None:
                             assert h_slab_sz == args.heap_expect_slab_size, (
                                 f"heap slab_size={h_slab_sz} != expected {args.heap_expect_slab_size}"
@@ -2924,6 +2940,8 @@ def main(argv=None) -> int:
     media.add_argument("--card", type=Path, default=None, help="attach this SD image instead of --no-card")
     p_cold.add_argument("--lmod-state-pa", type=lambda s: int(s, 0), default=None,
                         help="guest PA of the sd_loader state block (0x402900000 for Tier-2 DRAM)")
+    p_cold.add_argument("--verify-lmod-reentry", action="store_true",
+                        help="require repeated successful L1 entry and Core heap reuse on this boot")
     p_cold.add_argument("--lmod-expect-rc", type=lambda s: int(s, 0), default=0,
                         help="expected sd_loader last_rc (0 ok, 6 crc, 7 module returned nonzero)")
     p_cold.add_argument("--lmod-expect-tag", type=lambda s: int(s, 0), default=None,
@@ -2987,6 +3005,10 @@ def main(argv=None) -> int:
                         help="use the original camera menu to change to Simplified Chinese for --preview-tabs")
 
     args = ap.parse_args(argv)
+    if getattr(args, "verify_lmod_reentry", False) and not (
+            args.card and args.lmod_state_pa and args.heap_meta_pa
+            and not args.lmod_allow_uninit and args.lmod_expect_rc == 0):
+        ap.error("--verify-lmod-reentry needs a card, L1 and heap telemetry, and a successful load")
     if getattr(args, "verify_lumen_restore", False) and not (
             args.verify_auto_restore and args.expect_restored and args.verify_osd_isp):
         ap.error("--verify-lumen-restore needs --verify-auto-restore --expect-restored --verify-osd-isp")
