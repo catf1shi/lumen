@@ -48,9 +48,8 @@ static u64 lmod_read_le64(const u8 *p)
     return (u64)lmod_read_le32(p) | ((u64)lmod_read_le32(p + 4) << 32);
 }
 
-static u32 lmod_crc32(const u8 *p, u32 n)
+static u32 lmod_crc32_update(u32 crc, const u8 *p, u32 n)
 {
-    u32 crc = ~0u;
     u32 i, bit;
 
     for (i = 0; i < n; ++i) {
@@ -62,7 +61,12 @@ static u32 lmod_crc32(const u8 *p, u32 n)
                 crc >>= 1;
         }
     }
-    return ~crc;
+    return crc;
+}
+
+static u32 lmod_crc32(const u8 *p, u32 n)
+{
+    return ~lmod_crc32_update(~0u, p, n);
 }
 
 /* Decode the fixed header. The output is written only on success. */

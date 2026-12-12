@@ -2,19 +2,18 @@
  *
  * Flashed once into a 4 KiB unused zero area at 06+0x174040 and reached by a single
  * "b" instruction patched over the unlocked common exit of DFS_Mount (06+0x4FE84C,
- * VA 0x11CF3484C).  That site runs at the end of EVERY mount path (cold Phase-1
- * fast-mount via 06+0x41E2A0 AND warm-reboot Phase-2 IPC mount via 06+0x41DCBC),
+ * VA 0x11CF3484C).  That site is shared by cold Phase-1
+ * fast-mount via 06+0x41E2A0 and Phase-2 IPC mount via 06+0x41DCBC,
  * after the handle has been registered in dfs_tab and after the per-drive mutex
  * has been released.  From there the loader reads
  *   \LUMIX\LUMEN.LMD  (8.3 name: the RTOS path parser rejects 4-character
  *                       extensions such as .LMOD with 0xA402)
  * from SD slot 1 first, falling back to SD slot 2 if slot 1 is empty or holds
  * only a shooting card without LUMEN.LMD, validates the 64-byte header + CRC32,
- * copies the payload into one of four module slots, flushes the I-cache and calls
- * mod_main(&lmod_api).  Any failure leaves memory untouched and the caller continues
- * into the original code.
+ * loads a cold image into a validated slot and calls mod_main(&lmod_api).
+ * Phase-2 pins the resident header and CRC, without writing code or BSS.
  *
- * Constraints (enforced by tools/build_lmod.py): freestanding, no libc, no .data/.bss,
+ * Constraints (enforced by tools/packaging/build_lmod.py): freestanding, no libc, no .data/.bss,
  * no FP/SIMD/LSE, all mutable state lives in Tier-2 DRAM at 0x102900000..0x102917000.
  */
 #include "lmod_api.h"
@@ -45,10 +44,7 @@
 
 /* Sole primary entry path (8.3 uppercase, valid on both FAT32 and camera exFAT).
  * The RTOS parser rejects 4-char extensions like .LMOD with 0xA402. */
-static const char *const k_paths[] = {
-    "\\LUMIX\\LUMEN.LMD",
-};
-#define LMOD_NPATHS ((u32)(sizeof(k_paths) / sizeof(k_paths[0])))
+static const char k_path[] = "\\LUMIX\\LUMEN.LMD";
 
 /* status codes reported through last_rc */
 #define RC_OK        0u
@@ -80,13 +76,17 @@ struct lmod_state {
     u32 consecutive_fail; /* +0x120 BootGuard warm-boot/remount crash counter */
     u32 last_mount_rc;    /* +0x124 raw w0 & 0xffff from DFS_Mount */
     u32 active_drive;     /* +0x128 SD slot that loaded LUMEN.LMD (0=Slot 1, 1=Slot 2) */
-    u32 reserved_pad;     /* +0x12C */
+    u32 probe_rc;         /* +0x12C most recent media probe or execution result */
     struct lmod_rb rb[LMOD_RB_MAX]; /* +0x130, 24 B each */
-    u8 pad1[0x1000 - 0x130 - LMOD_RB_MAX * 24];
+    u8 resident_hdr[LMOD_HDR_SIZE];
+    u8 pad1[0x1000 - 0x130 - LMOD_RB_MAX * 24 - LMOD_HDR_SIZE];
     u32 sentinel[16];   /* +0x1000 */
     u8 pad2[0x1100 - 0x1040];
     u8 api_bytes[0x60]; /* +0x1100: struct lmod_api lives here, filled at runtime */
 };
+
+_Static_assert(__builtin_offsetof(struct lmod_state, busy) == 0x0c, "entry lock offset");
+_Static_assert(__builtin_offsetof(struct lmod_state, sentinel) == 0x1000, "sentinel offset");
 
 /* The image is linked at a fixed VA, so absolute addressing is the whole "relocation". */
 #define ST ((struct lmod_state *)STATE_VA)
@@ -122,26 +122,30 @@ __asm__(
     "    ldr  w1, [x9, #0xfc]\n"                 /* orig [sp, #0x4c]  = drive */
     "    cmp  w1, #1\n"                           /* allow SD slot 1 (0) and slot 2 (1) */
     "    b.hi .Llmod_skip\n"                      /* ignore non-SD drives before touching stack */
-    /* switch to the loader's own stack only when st->busy == 0 (or uninitialized) */
-    "    movz x10, #(0x102900000 & 0xffff)\n"
-    "    movk x10, #((0x102900000 >> 16) & 0xffff), lsl #16\n"
-    "    movk x10, #((0x102900000 >> 32) & 0xffff), lsl #32\n"
-    "    ldr  w11, [x10, #0x00]\n"
+    /* Claim busy on the caller's stack. Only the exact tag means locked:
+     * cold Tier-2 RAM need not be zero. Retry a lost exclusive reservation,
+     * never wait for an owner (DFS can re-enter on the owning task). */
+    "    movz x10, #0x0c\n"
+    "    movk x10, #0x0290, lsl #16\n"
+    "    movk x10, #1, lsl #32\n"
     "    movz w12, #0x444c\n"
     "    movk w12, #0x5453, lsl #16\n"
+    "1:  ldaxr w11, [x10]\n"
     "    cmp  w11, w12\n"
-    "    b.ne 1f\n"
-    "    ldr  w11, [x10, #0x0c]\n"                /* st->busy */
-    "    cbnz w11, .Llmod_skip\n"
-    "1:\n"
-    "    movz x10, #((0x102900000 + 0x6000) & 0xffff)\n"
-    "    movk x10, #(((0x102900000 + 0x6000) >> 16) & 0xffff), lsl #16\n"
-    "    movk x10, #(((0x102900000 + 0x6000) >> 32) & 0xffff), lsl #32\n"
-    "    mov  sp, x10\n"
-    "    stp  x9, xzr, [sp, #-0x10]!\n"
+    "    b.ne 2f\n"
+    "    clrex\n"
+    "    b    .Llmod_skip\n"
+    "2:  stxr w11, w12, [x10]\n"
+    "    cbnz w11, 1b\n"
+    "    movz x11, #((0x102900000 + 0x6000) & 0xffff)\n"
+    "    movk x11, #(((0x102900000 + 0x6000) >> 16) & 0xffff), lsl #16\n"
+    "    movk x11, #(((0x102900000 + 0x6000) >> 32) & 0xffff), lsl #32\n"
+    "    mov  sp, x11\n"
+    "    stp  x9, x10, [sp, #-0x10]!\n"
     "    bl   lmod_try_load\n"
-    "    ldp  x9, xzr, [sp], #0x10\n"
+    "    ldp  x9, x10, [sp], #0x10\n"
     "    mov  sp, x9\n"
+    "    stlr wzr, [x10]\n"
     ".Llmod_skip:\n"
     "    ldp  x0, x1, [sp, #0x00]\n"
     "    ldp  x2, x3, [sp, #0x10]\n"
@@ -202,28 +206,9 @@ static void flush_icache(const void *va, u32 len)
     __asm__ volatile("dsb sy\n ic ialluis\n dsb ish\n isb" ::: "memory");
 }
 
-/* The loader is only ever entered from the RTOS caller threads; this is a plain
- * guarded flag (no atomics: the image is built with an "ARMv8.0-only, no exclusive
- * monitors" policy).  A double entry would only repeat a read-only check because the
- * winner sets `done` before running the module. */
 static void dmb_ish(void)
 {
     __asm__ volatile("dmb ish" ::: "memory");
-}
-
-static int claim_busy(u32 *p)
-{
-    if (*p != 0u)
-        return 0;
-    *p = 1u;
-    dmb_ish();
-    return 1;
-}
-
-static void release_busy(u32 *p)
-{
-    *p = 0u;
-    dmb_ish();
 }
 
 /* ------------------------------------------------------------------ host API v1 */
@@ -402,140 +387,129 @@ static const u64 k_slot_va[LMOD_SLOT_COUNT] = {
 };
 static const u32 k_slot_cap[LMOD_SLOT_COUNT] = {3920u, 3680u, 3728u, 3904u, 262144u};
 
+static int read_exact(u64 fh, void *dst, u32 len)
+{
+    u32 got = 0;
+    return (((fn_read)FN_READ)(fh, dst, len, &got, 0u, (void *)0) & 0xffff) == 0 &&
+           got == len;
+}
+
 __attribute__((noinline)) void lmod_try_load(u32 mount_rc, u32 drive)
 {
     struct lmod_state *st = ST;
     u64 fh = 0, size = 0;
-    u64 mounts[2];
-    u32 got = 0, i, d, d_start, d_end, any_mount = 0u;
-    int rc, slot;
+    u32 d, last_drive, live, result = RC_NO_MEDIA, crc = ~0u;
+    int rc;
     struct lmod_hdr_view hdr;
-    u8 *io = (u8 *)IOBUF_VA;
-
+    u8 *io = (u8 *)IOBUF_VA, *cold_dst = 0;
     const char *msg = 0;
 
     if (st->magic != STATE_MAGIC) {
-        mem_zero((void *)st, 0x130u);
-        mem_zero((void *)&st->sentinel[0], 64u);
-        st->ver = 2u;
+        /* Never clear busy, even momentarily, during first initialization. */
+        st->ver = 3u;
+        st->done = 0u;
+        const u32 start = __builtin_offsetof(struct lmod_state, calls);
+        mem_zero((u8 *)st + start, __builtin_offsetof(struct lmod_state, rb) - start);
+        mem_zero(st->sentinel, sizeof(st->sentinel));
         st->magic = STATE_MAGIC;
     }
-    if (drive > 1u)
+    st->calls++;
+    live = st->done;
+    if (live && (st->last_rc != RC_OK || drive != st->active_drive))
         return;
-    st->calls = st->calls + 1u;
-    if (!claim_busy(&st->busy))
-        return;
-    if (st->done != 0u && (st->last_rc != RC_OK || drive != st->active_drive)) {
-        release_busy(&st->busy);
-        return;
-    }
-    api_init();
 
-    st->last_mount_rc = (mount_rc & 0xffffu);
-    d_start = (st->done != 0u) ? st->active_drive : 0u;
-    d_end = (st->done != 0u) ? st->active_drive : 1u;
-    mounts[0] = 0;
-    mounts[1] = 0;
-    for (d = d_start; d <= d_end; d++) {
+    st->last_mount_rc = mount_rc;
+    last_drive = live ? drive : 1u;
+    for (d = live ? drive : 0u; d <= last_drive; d++) {
         u64 m = 0;
-        rc = ((fn_gm)FN_GETMOUNT)(d, &m) & 0xffff;
-        if (rc == 0 && m != 0) {
-            mounts[d] = m;
-            any_mount = 1u;
-        }
-    }
-    if (!any_mount) {
-        st->last_rc = RC_NO_MEDIA;
-        flush_icache((const void *)st, 0x1040u);
-        release_busy(&st->busy);
-        return;
-    }
-
-    st->attempts = st->attempts + 1u;
-
-    if ((api_get_gpio_keys() & LMOD_KEY_PLAYBACK) != 0u) {
-        st->last_rc = RC_SAFE_KEY;
-        st->flags |= (1u << 16);
-        msg = "safe key";
-        goto done_out;
-    }
-    if (st->consecutive_fail >= 2u) {
-        st->last_rc = RC_SAFE_MODE;
-        st->flags |= (1u << 17);
-        msg = "safe mode";
-        goto done_out;
-    }
-    rc = -1;
-    for (d = d_start; d <= d_end; d++) {
-        if (mounts[d] == 0)
+        if ((((fn_gm)FN_GETMOUNT)(d, &m) & 0xffff) != 0 || !m)
             continue;
-        for (i = 0; i < LMOD_NPATHS; i++) {
-            fh = 0;
-            rc = ((fn_open)FN_OPEN)(mounts[d], &fh, k_paths[i], 0u, 2u, (void *)0) & 0xffff;
-            if (rc == 0 && fh != 0) {
-                st->active_drive = d;
-                st->flags = (st->flags & 0xffu) | (i << 8) | (d << 12); /* candidate & slot */
-                break;
+        if (result == RC_NO_MEDIA) {
+            st->attempts++;
+            if (api_get_gpio_keys() & LMOD_KEY_PLAYBACK) {
+                result = RC_SAFE_KEY;
+                st->flags |= (1u << 16);
+                msg = "safe key";
+                goto done_out;
             }
+            if (st->consecutive_fail >= 2u) {
+                result = RC_SAFE_MODE;
+                st->flags |= (1u << 17);
+                msg = "safe mode";
+                goto done_out;
+            }
+            result = RC_NO_MODULE;
         }
-        if (rc == 0 && fh != 0)
+        fh = 0;
+        rc = ((fn_open)FN_OPEN)(m, &fh, k_path, 0u, 2u, (void *)0) & 0xffff;
+        if (!rc && fh)
             break;
     }
-    if (rc != 0 || fh == 0) {
-        if (st->last_rc != RC_NO_MODULE)
+    if (d > last_drive) {
+        if (!live && result == RC_NO_MODULE && st->last_rc != RC_NO_MODULE)
             log_str("no module");
-        st->last_rc = RC_NO_MODULE;
-        flush_icache((const void *)st, 0x1040u);
-        release_busy(&st->busy);
-        return;
+        goto retry;
     }
+
+    result = RC_SIZE_BAD;
+    msg = "bad size";
     rc = ((fn_size)FN_GETSIZE)(fh, &size) & 0xffff;
-    if (rc != 0 || size < (u64)LMOD_HDR_SIZE || size > (u64)LMOD_MAX_FILE) {
-        st->last_rc = RC_SIZE_BAD;
-        msg = "bad size";
-        goto close_done;
-    }
-    rc = ((fn_read)FN_READ)(fh, io, LMOD_HDR_SIZE, &got, 0u, (void *)0) & 0xffff;
-    if (rc != 0 || got != LMOD_HDR_SIZE) {
-        st->last_rc = RC_SIZE_BAD;
-        msg = "read hdr fail";
-        goto close_done;
-    }
+    if (rc || size < LMOD_HDR_SIZE || size > LMOD_MAX_FILE ||
+        !read_exact(fh, io, LMOD_HDR_SIZE))
+        goto rejected;
+    result = RC_HDR_BAD;
+    msg = "bad hdr";
+    if (lmod_parse_hdr(io, LMOD_HDR_SIZE, &hdr) ||
+        lmod_check_slot(&hdr, k_slot_va, k_slot_cap, LMOD_SLOT_COUNT) < 0 ||
+        hdr.code_size != size - LMOD_HDR_SIZE)
+        goto rejected;
 
-    slot = lmod_parse_hdr(io, LMOD_HDR_SIZE, &hdr);
-    if (slot == 0)
-        slot = lmod_check_slot(&hdr, k_slot_va, k_slot_cap, LMOD_SLOT_COUNT);
-    if (slot < 0 || (u64)hdr.code_size != size - (u64)LMOD_HDR_SIZE) {
-        st->last_rc = RC_HDR_BAD;
-        msg = "bad hdr";
-        goto close_done;
-    }
-
-    if ((hdr.flags & LMOD_FLAG_AUTO_RUN) == 0u) {
-        st->last_rc = RC_OK;
+    /* The resident .data can change (e.g. Core owner_slot). Pin the full
+     * original header, including entry, sizes and CRC, then CRC the card
+     * stream in private I/O space. Never reload or clear a live image. */
+    if (live) {
+        for (u32 i = 0; i < LMOD_HDR_SIZE; i++)
+            if (io[i] != st->resident_hdr[i]) {
+                result = RC_SLOT_BUSY;
+                goto rejected;
+            }
+    } else if (!(hdr.flags & LMOD_FLAG_AUTO_RUN)) {
+        result = RC_OK;
         msg = "no autorun";
-        goto close_done;
+        goto rejected;
     }
 
-    rc = ((fn_read)FN_READ)(fh, (void *)hdr.load_va, hdr.code_size, &got, 0u, (void *)0) & 0xffff;
-    ((fn_close)FN_CLOSE)(fh, 0u);
-    fh = 0;
-    if (rc != 0 || got != hdr.code_size) {
-        mem_zero((void *)hdr.load_va, hdr.code_size);
-        st->last_rc = RC_SIZE_BAD;
-        msg = "read fail";
-        goto done_out;
+    if (!live)
+        cold_dst = (u8 *)hdr.load_va;
+    u32 pos = 0;
+    while (pos < hdr.code_size) {
+        u32 n = hdr.code_size - pos;
+        u8 *dst = live ? io : cold_dst + pos;
+        if (live && n > LMOD_SCRATCH_VA - IOBUF_VA)
+            n = LMOD_SCRATCH_VA - IOBUF_VA;
+        if (!read_exact(fh, dst, n)) {
+            result = RC_SIZE_BAD;
+            msg = "read fail";
+            goto rejected;
+        }
+        crc = lmod_crc32_update(crc, dst, n);
+        pos += n;
     }
-
-    if (lmod_crc32((const u8 *)hdr.load_va, hdr.code_size) != hdr.crc32) {
-        mem_zero((void *)hdr.load_va, hdr.code_size);
-        st->last_rc = RC_CRC_BAD;
+    if (~crc != hdr.crc32) {
+        result = RC_CRC_BAD;
         msg = "crc err";
-        goto done_out;
+        goto rejected;
     }
-
-    mem_zero((void *)((u8 *)hdr.load_va + hdr.code_size), hdr.bss_size);
-    flush_icache((const void *)hdr.load_va, hdr.code_size);
+    ((fn_close)FN_CLOSE)(fh, 0u);
+    if (!live) {
+        for (u32 i = 0; i < LMOD_HDR_SIZE; i++)
+            st->resident_hdr[i] = io[i];
+        st->active_drive = d;
+        st->flags = (st->flags & 0xffu) | (d << 12);
+        api_init();
+        mem_zero((u8 *)hdr.load_va + hdr.code_size, hdr.bss_size);
+        flush_icache((const void *)hdr.load_va, hdr.code_size);
+    }
 
     st->mod_tag = ((u32)hdr.name[0]) | ((u32)hdr.name[1] << 8) |
                   ((u32)hdr.name[2] << 16) | ((u32)hdr.name[3] << 24);
@@ -547,22 +521,37 @@ __attribute__((noinline)) void lmod_try_load(u32 mount_rc, u32 drive)
     rc = ((lmod_entry_fn)((u8 *)hdr.load_va + hdr.entry_off))((const struct lmod_api *)API_VA);
     if (rc != 0) {
         int rolled = api_rollback_all();
-        st->last_rc = RC_RUN_FAIL;
+        result = RC_RUN_FAIL;
         st->flags = (st->flags & ~0xffu) | ((u32)rolled & 0xffu);
         msg = "mod fail";
     } else {
         st->consecutive_fail = 0u;
-        st->last_rc = RC_OK;
+        result = RC_OK;
         msg = "ok";
     }
 
-close_done:
-    if (fh != 0)
-        ((fn_close)FN_CLOSE)(fh, 0u);
+    goto done_out;
+
+rejected:
+    ((fn_close)FN_CLOSE)(fh, 0u);
+    if (live)
+        goto retry;
+    if (result == RC_OK) {
+        log_str(msg);
+        goto retry;
+    }
+    if (cold_dst)
+        mem_zero(cold_dst, hdr.code_size);
 done_out:
     st->done = 1u;
-    if (msg != 0)
-        log_str(msg);
-    flush_icache((const void *)st, 0x1040u);
-    release_busy(&st->busy);
+    log_str(msg);
+    st->last_rc = result;
+    goto out;
+retry:
+    /* A media failure cannot revoke the last successful instance. */
+    if (!live)
+        st->last_rc = result;
+out:
+    st->probe_rc = result;
+    flush_icache(st, 0x1040u);
 }

@@ -18,6 +18,7 @@
 | `v0.2.0-lumen-menu-rc1` | QEMU 已验证 | 静态融合固件 | 0x0380 | optA-v7 (Playback + LVF, Self-Contained C SDHCI/FAT32, Zero BootROM) | 10 | 仅本地已归档（未推送） |
 | `v0.2.0-lumen-menu-rc2` | QEMU 已验证 | 静态融合固件 | 0x0380 | optA-v7 (Playback + LVF, Self-Contained C SDHCI/FAT32, Zero BootROM) | 10 | 仅本地已归档（未推送） |
 | `v0.2.0-lumen-menu-rc3` | QEMU 已验证 | 静态融合固件 | 0x0380 | optA-v7 (Playback + LVF, Self-Contained C SDHCI/FAT32, Zero BootROM) | 10 | 仅本地已归档（未推送） |
+| `v0.2.0-l1-reentry-rc1` | QEMU 已验证 | 静态融合固件 | 0x0380 | optA-v7 (Playback + LVF, Self-Contained C SDHCI/FAT32, Zero BootROM) | 10 | 仅本地已归档（未推送） |
 
 ## 二、各版本详情与校验信息
 
@@ -341,6 +342,34 @@ Core ABI v11 增加通用四分类挂载接口。ISPCLEAN、FLSHFST 和 SHUTTER 
 | `FLSHFST.LMD` | 14.3 KiB (14,600 B) | `a9e3e40a` | `1edfc9504d2739c0…` | ABI v2 flags=0x05 va=0x0 name=`FLSHFST` |
 | `ISPCLEAN.LMD` | 13.3 KiB (13,656 B) | `d7a59c7f` | `024b118676d2849d…` | ABI v2 flags=0x05 va=0x0 name=`ISPCLEAN` |
 | `Lumen-Menu-SD.zip` | 161.6 KiB (165,522 B) | `8defb42f` | `b4e36e289ef3b8c0…` | SD 卡 /LUMIX 一键解压包 |
+
+### `v0.2.0-l1-reentry-rc1` — S5M2 L1 挂载互斥与驻留 Core 保护
+- **本地归档目录**: `work/releases/v0.2.0-l1-reentry-rc1`
+
+- **发布状态**: `qemu_verified`（QEMU 已验证）
+- **产物类别**: `fused`（静态融合固件）
+- **固件版本**: 0x0380
+- **防砖桩 / 热键**: optA-v7 (Playback + LVF, Self-Contained C SDHCI/FAT32, Zero BootROM)
+- **对应代码提交**: `71d9afc`
+
+### 说明
+
+修复 Issue #1 的 L1 共享栈竞争，保留同槽 Phase-2 重入。原厂菜单升级、引导链和 NAND 回读、七插件冷启动、堆复用、关机清理、带卡恢复及无卡回退均在 QEMU 验证。未上真机，仅本地归档。详见文档 151。
+
+### 文件校验清单
+
+| 文件名 | 大小 | CRC32 | SHA-256 | 关键信息 |
+|---|---|---|---|---|
+| `S5M2_V38.BIN` | 170.9 MiB (179,207,168 B) | `12fd16b0` | `8df4c696f686fc10…` | ver=0x0380; stub=optA-v7 (Playback + LVF, Self-Contained C SDHCI/FAT32, Zero BootROM); changed=loader1#1,compress_pr#6,eep_fix#18; guard=real-hardware-pass |
+| `LUMEN.LMD` | 87.8 KiB (89,864 B) | `a7d15b14` | `ce6995ad135cd3c6…` | ABI v1 flags=0x01 va=0x102a00000 name=`LUMEN` |
+| `PS_MGR.LMD` | 25.9 KiB (26,476 B) | `5dc7f4ea` | `787d0842e2faf6c7…` | ABI v2 flags=0x05 va=0x0 name=`PS_MGR` |
+| `LITE60.LMD` | 7.4 KiB (7,536 B) | `952d1fa4` | `26c3b73752f5c6b7…` | ABI v2 flags=0x05 va=0x0 name=`LITE60` |
+| `CINEA2.LMD` | 65.0 KiB (66,544 B) | `839601c2` | `b68c39079366fd28…` | ABI v2 flags=0x05 va=0x0 name=`CINEA2` |
+| `LOGC3.LMD` | 63.8 KiB (65,300 B) | `270ba11b` | `3c1bf58bd9a1a941…` | ABI v2 flags=0x05 va=0x0 name=`LOGC3` |
+| `SHUTTER.LMD` | 6.4 KiB (6,520 B) | `f9ede066` | `232303be39d95c86…` | ABI v2 flags=0x05 va=0x0 name=`SHUTTER` |
+| `FLSHFST.LMD` | 14.3 KiB (14,600 B) | `a9e3e40a` | `1edfc9504d2739c0…` | ABI v2 flags=0x05 va=0x0 name=`FLSHFST` |
+| `ISPCLEAN.LMD` | 13.3 KiB (13,656 B) | `d7a59c7f` | `024b118676d2849d…` | ABI v2 flags=0x05 va=0x0 name=`ISPCLEAN` |
+| `Lumen-SD.zip` | 161.7 KiB (165,625 B) | `82eb3aa5` | `a38092475500b84d…` | SD 卡 /LUMIX 一键解压包 |
 
 ## 三、未验证 / 暂不发布构建（仅本地登记）
 
