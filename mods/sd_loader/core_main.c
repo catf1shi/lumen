@@ -12,6 +12,7 @@
  *      plugins listed in \LUMIX\MODS\LIST.TXT.
  */
 #include "core_api.h"
+#include "sd_session.h"
 #include "s5m2_kv.h"
 #include "s5m2_heap.h"
 #include "s5m2_code_arena.h"
@@ -288,18 +289,41 @@ static int api_rollback_owner(u32 owner_slot)
     return (int)rolled;
 }
 
+/* The spinlock only protects admission. Never hold it across a DFS call. */
+static u32 smu_cb_lock(void);
+static void smu_cb_unlock(u32 token);
+static volatile u32 sd_exclusive;
+static u32 sd_users;
+
+static int sd_enter(void)
+{
+    u32 token = smu_cb_lock();
+    int ok = !sd_exclusive && !s_rt->pwroff_in_progress;
+    if (ok) ++sd_users;
+    smu_cb_unlock(token);
+    return ok;
+}
+
+static int sd_leave(int result)
+{
+    u32 token = smu_cb_lock();
+    --sd_users;
+    smu_cb_unlock(token);
+    return result;
+}
+
 static int api_file_read(const char *path, void *dst, u32 max_len, u32 *out_len)
 {
-    if (!s_host_api || !s_host_api->file_read)
+    if (!s_host_api || !s_host_api->file_read || !sd_enter())
         return -1;
-    return s_host_api->file_read(path, dst, max_len, out_len);
+    return sd_leave(s_host_api->file_read(path, dst, max_len, out_len));
 }
 
 static int api_file_write(const char *path, const void *src, u32 len)
 {
-    if (!s_host_api || !s_host_api->file_write)
+    if (!s_host_api || !s_host_api->file_write || !sd_enter())
         return -1;
-    return s_host_api->file_write(path, src, len);
+    return sd_leave(s_host_api->file_write(path, src, len));
 }
 
 static void api_log_line(const char *msg)
@@ -321,7 +345,8 @@ static int api_kv_get_u32(const char *key, u32 *out_val)
 
 static int api_kv_set_u32(const char *key, u32 val)
 {
-    return s5m2_kv_set_u32(&s_kv, s_current_name, key, val);
+    if (!sd_enter()) return -1;
+    return sd_leave(s5m2_kv_set_u32(&s_kv, s_current_name, key, val));
 }
 
 static int api_kv_get_u32_ns(const char *ns, const char *key, u32 *out_val)
@@ -331,19 +356,20 @@ static int api_kv_get_u32_ns(const char *ns, const char *key, u32 *out_val)
 
 static int api_kv_set_u32_ns(const char *ns, const char *key, u32 val)
 {
-    return s5m2_kv_set_u32(&s_kv, (ns && ns[0]) ? ns : s_current_name, key, val);
+    if (!sd_enter()) return -1;
+    return sd_leave(s5m2_kv_set_u32(&s_kv, (ns && ns[0]) ? ns : s_current_name, key, val));
 }
 
 static int api_kv_flush(void)
 {
-    if (s_rt->pwroff_in_progress) return -1;
+    if (!sd_enter()) return -1;
     int rc = s5m2_kv_flush(&s_kv);
     if (s_ui->magic == S5M2_UI_MAGIC)
         s_ui->kv_error = rc != 0;
     s_ledger->kv_active_slot = s_kv.active_slot;
     s_ledger->kv_generation = s_kv.generation;
     s_ledger->kv_flush_count = s_kv.flush_count;
-    return rc;
+    return sd_leave(rc);
 }
 
 typedef u64  (*fn_smu_alloc_t)(u32 size, u32 attr, u32 loc);
@@ -632,7 +658,7 @@ static int api_service_register(const char *name, void *ptr)
         return -1;
     while (name[nlen] != '\0' && nlen + 1u < 16u)
         nlen++;
-    if (nlen == 0u || name[nlen] != '\0')
+    if (nlen == 0u || name[nlen] != '\0' || kv_streq(name, SD_SESSION_SERVICE))
         return -1;
     for (i = 0u; i < S5M2_CORE_MAX_SERVICES; i++) {
         if (s_rt->services[i].active) {
@@ -661,11 +687,57 @@ static int api_service_register(const char *name, void *ptr)
     return 0;
 }
 
+static int sd_session_begin(void)
+{
+    u32 token = smu_cb_lock();
+    int ok = !sd_users && !sd_exclusive && !s_rt->kv_busy && !s_kv.dirty &&
+             !s_rt->pwroff_in_progress && s_ui->open && !s_ui->kv_error;
+    if (ok) {
+        s_rt->kv_busy = 1;
+        sd_exclusive = 1;
+    }
+    smu_cb_unlock(token);
+    return ok ? 0 : -1;
+}
+
+static int sd_session_valid(void)
+{
+    return sd_exclusive && !s_rt->pwroff_in_progress && s_ui->open;
+}
+
+static void sd_session_redraw(void)
+{
+    if (s_rt->pwroff_in_progress || !s_ui->open) return;
+    s_ui->dirty = 1;
+    ++s_ui->desired_gen;
+    (void)ui_wake_osd_task(s_ui);
+}
+
+static int sd_session_end(void)
+{
+    u32 token = smu_cb_lock();
+    if (!sd_exclusive) {
+        smu_cb_unlock(token);
+        return -1;
+    }
+    s_rt->kv_busy = 0;
+    sd_exclusive = 0;
+    smu_cb_unlock(token);
+    /* Replay guarded edges deferred by kv_busy, never from PRE_FLUSH. */
+    if (s_rt->pwroff_in_progress) return -1;
+    return api_guarded_setting_sync(0) < 0 || s_kv.dirty ? -1 : 0;
+}
+
+static const struct sd_session sd_session_ops = {
+    sd_session_begin, sd_session_valid, sd_session_redraw, sd_session_end
+};
+
 static void *api_service_get(const char *name)
 {
     u32 i;
     if (!s_rt || s_rt->magic != S5M2_CORE_RT_MAGIC || !name || name[0] == '\0')
         return 0;
+    if (kv_streq(name, SD_SESSION_SERVICE)) return (void *)&sd_session_ops;
     for (i = 0u; i < S5M2_CORE_MAX_SERVICES; i++) {
         if (s_rt->services[i].active && kv_streq(s_rt->services[i].name, name))
             return (void *)s_rt->services[i].ptr_va;
@@ -989,13 +1061,18 @@ static void hk_ui_process_key(u32 is_init, struct s5m2_key_packet *pkt)
 {
     int consumed = 0;
     u8 was_open = (s_ui && s_ui->magic == S5M2_UI_MAGIC) ? (u8)s_ui->open : 0u;
-    if ((is_init & 0xFFu) == 0u && pkt != 0 && s_ui && s_ui->magic == S5M2_UI_MAGIC)
-        consumed = ui_process_key_packet(s_ui, pkt, &k_ui_mgr_ops);
+    if ((is_init & 0xFFu) == 0u && pkt != 0 && s_ui && s_ui->magic == S5M2_UI_MAGIC) {
+        if (sd_exclusive) {
+            ui_scrub_key_packet(pkt);
+        } else {
+            consumed = ui_process_key_packet(s_ui, pkt, &k_ui_mgr_ops);
+        }
+    }
     if (s_ui && s_ui->orig_process_key)
         ((void (*)(u32, struct s5m2_key_packet *))s_ui->orig_process_key)(is_init, pkt);
     /* S5M2 V3.7 shooting mode and video flag, observed on V/P/A/S/M.
      * Sample from the existing key task. Never touch SD from VG or shutdown. */
-    if (s_ui && s_ui->magic == S5M2_UI_MAGIC && !s_rt->pwroff_in_progress && !is_init && pkt) {
+    if (s_ui && s_ui->magic == S5M2_UI_MAGIC && !sd_exclusive && !s_rt->pwroff_in_progress && !is_init && pkt) {
         const volatile u8 *mode = (const volatile u8 *)0x115D9B150ULL;
         u32 current = mode[0] | ((mode[6] & 1u) << 8);
         if (s_ui->mode_valid && current != s_ui->last_mode && ui_mode_changed(s_ui))
