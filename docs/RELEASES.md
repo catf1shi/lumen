@@ -14,7 +14,7 @@
 | `v3.80-plugins-p13-r1` | 真机已验证 | SD 卡插件更新 | SD 卡热加载（无需重刷 NAND） | 沿用机身纯 L1 底包 | 8 | [Release](https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p13-r1) |
 | `v3.80-plugins-p13-r2` | 真机已验证 | SD 卡插件更新 | SD 卡热加载（无需重刷 NAND） | 沿用机身纯 L1 底包 | 8 | [Release](https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p13-r2) |
 | `v3.80-plugins-p13-r3` | 真机已验证 | SD 卡插件更新 | SD 卡热加载（无需重刷 NAND） | 沿用机身纯 L1 底包 | 8 | [Release](https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p13-r3) |
-| `v0.1.1-flashfast-rc1` | QEMU 已验证 | SD 卡插件更新 | SD 卡热加载（无需重刷 NAND） | 沿用机身纯 L1 底包 | 1 | 仅本地已归档（未推送） |
+| `v0.1.1-flashfast-rc1` | 真机已验证 | SD 卡插件更新 | SD 卡热加载（无需重刷 NAND） | 沿用机身纯 L1 底包 | 1 | 仅本地已归档（未推送） |
 
 ## 二、各版本详情与校验信息
 
@@ -210,18 +210,18 @@
 | `LIST.TXT` | 56 B | `a1584583` | `d9c3ef981136a366…` | - |
 | `LUMIX-lumen-p13-r3.zip` | 137.1 KiB (140,397 B) | `c7118e8d` | `cbed3d6bb5302f84…` | SD 卡 /LUMIX 一键解压包 |
 
-### `v0.1.1-flashfast-rc1` — LUMEN v0.1.1-rc1 — FLSHFST 闪光灯提速与 120Hz 屏显升频插件 (Pre-release)
+### `v0.1.1-flashfast-rc1` — LUMEN v0.1.1 — FLSHFST 闪光灯提速与 120Hz 屏显升频插件
 - **本地归档目录**: `work/releases/v0.1.1-flashfast-rc1`
 
-- **发布状态**: `qemu_verified`（QEMU 已验证）
+- **发布状态**: `hw_verified`（真机已验证）
 - **产物类别**: `plugins`（SD 卡插件更新）
 - **固件版本**: SD 卡热加载（无需重刷 NAND）
 - **防砖桩 / 热键**: 沿用机身纯 L1 底包
-- **对应代码提交**: `3c6a1df6939fe5cbf6af68a0326f434b7f961dd8`
+- **对应代码提交**: `184bfab42eedc1b0a0ab078f206e8a46bec12528`
 
 ### 说明
 
-S5M2 V3.7 FLSHFST.LMD 精简日用版（13,744 B，CRC32=0x4CF10A5F）：保留 Flash Fast (STOCK/SAFE)、Curtain Floor、FastLane、S1-A Sync、Display Refresh Boost (OFF/LCD->120/LCD+EVF->120) 与 Burst HUD 连拍帧率显示，已通过 23/23 插件单测、59/59 仓库回归及 QEMU 6 插件冷启/关机验证。
+S5M2 V3.7 FLSHFST.LMD 精简日用正式版（13,744 B，CRC32=0x4CF10A5F）：保留 Flash Fast (STOCK/SAFE)、Curtain Floor、FastLane、S1-A Sync、Display Refresh Boost (OFF/LCD->120/LCD+EVF->120) 与 Burst HUD 连拍帧率显示，已通过单测 23/23、全仓回归 59/59、QEMU 6 插件冷启/关机回归及真机实测确认可用。
 
 ### 文件校验清单
 
