@@ -31,7 +31,7 @@ mods/
 
 使用 `python3 mods/build.py --features all --osd-plugins DIR` 构建配套的 LUMEN、ISP、Flash 和 SHUTTER 模块。快门声素材放在 `/LUMIX/SHUTTER/`，格式约束与 QEMU 验证见 [SHUTTER 插件说明](plugins/shutter_sound/README.md)。
 
-[双卡安全格式化](plugins/dual_format/README.md) 位于「扩展」。配套 L2 通过 [sd.session.v1](sd_loader/sd_session.h) 提供 SD 独占会话，无需更换 L1。**确认会格式化两张卡，仅保留卡 1 的 LUMIX 目录。** 已在 QEMU 验证 4 GiB FAT32、64 GiB exFAT 和双向混插，入口为 `--lumen-scenario dual-format --dual-media exfat-exfat`。尚未在真机上验证。
+[双卡安全格式化](plugins/dual_format/README.md) 位于「扩展」。配套 L2 通过 [sd.session.v1](sd_loader/sd_session.h) 提供 SD 独占会话，无需更换 L1。**确认会格式化两张卡，仅保留卡 1 的 LUMIX 目录。** 已在 QEMU 验证 4 GiB FAT32、64 GiB exFAT 和双向混插（`--lumen-scenario dual-format --dual-media exfat-exfat`），并已于 `v0.2.1` 完成真机验收。
 
 ## 插件索引
 
@@ -45,11 +45,11 @@ mods/
 | [SHUTTER.LMD](plugins/shutter_sound/README.md) | Lumen → 拍摄 → 自定义快门声 | 使用无头 PCM |
 | [FLSHFST.LMD](plugins/flash_fast/README.md) | Lumen → 拍摄 → 闪光提速，显示 → 连拍帧率显示 | 提速要求匹配的手动闪光设备 |
 | [ISPCLEAN.LMD](plugins/isp_clean/README.md) | Lumen → 画质，拍摄 → 解除 6K 录制时限 | 两组配置独立 |
-| [DUALFMT.LMD](plugins/dual_format/README.md) | Lumen → 扩展 → 双卡安全格式化 | 仅 QEMU 验证，会清空两张卡 |
+| [DUALFMT.LMD](plugins/dual_format/README.md) | Lumen → 扩展 → 双卡安全格式化 | 已真机验证（`v0.2.1`），会清空两张卡 |
 
 已有适配的 L1 时，卡上的 Core 放在 `/LUMIX/LUMEN.LMD`，插件及 `LIST.TXT` 放在 `/LUMIX/MODS/`。在「Lumen → 扩展 → SD 插件管理」更改启停后正常关机再开机。更新前备份清单和 `UD_A.BIN`、`UD_B.BIN`，保留已有选择，逐文件比对写入内容与 CRC32。
 
-[发布台账](../docs/RELEASES.md)按整套产物记录验证等级。`v0.2.0` 为 `hw_verified`。上表前六个功能插件和 PS_MGR 的 SHA-256 在两个版本间一致。新增 DUALFMT 和 SD 会话服务的 `v0.2.0-dual-format-rc1` 为 `qemu_verified`，真机验收仍待完成。
+[发布台账](../docs/RELEASES.md)按整套产物记录验证等级。`v0.2.0` 与 `v0.2.1`（含 DUALFMT 与 SD 会话服务）均已登记为 `hw_verified`。上表前六个功能插件和 PS_MGR 的 SHA-256 在两个版本间一致。
 
 ## 日常使用
 

@@ -1,10 +1,10 @@
 # DUALFMT.LMD · S5M2 V3.7 双卡安全格式化
 
-**确认后会清空两张卡上的照片、视频和其他文件，只尝试保留卡 1 的 `\LUMIX\`。** QEMU 已通过双 4 GiB FAT32、双 64 GiB exFAT 和两种混插顺序，未在真机上验证。请独立备份两张卡，勿将本功能当作唯一备份。首轮硬件验证只能使用可全部擦除的测试介质。
+**确认后会清空两张卡上的照片、视频和其他文件，只尝试保留卡 1 的 `\LUMIX\`。** 已在 QEMU 通过双 4 GiB FAT32、双 64 GiB exFAT 及两种混插顺序验证，并已于 `v0.2.1` 在 S5M2 真机完成实机验收。格式化前仍请独立备份两张卡上的重要素材，勿将本功能当作唯一备份。
 
 ## 使用范围
 
-依赖 Core ABI v11 和 [SD 会话服务](../../sd_loader/sd_session.h)，单看 ABI 版本无法确认服务存在。与其他七个 L3 模块可同载，无需额外的格调或音频服务。独占会话约束 Core 文件与 KV 操作，无法阻止原厂后台任务写卡。功能没有常驻自动格式化开关。[验证等级](../../../docs/RELEASES.md)为 `qemu_verified`。
+依赖 Core ABI v11 和 [SD 会话服务](../../sd_loader/sd_session.h)，单看 ABI 版本无法确认服务存在。与其他七个 L3 模块可同载，无需额外的格调或音频服务。独占会话约束 Core 文件与 KV 操作，无法阻止原厂后台任务写卡。功能没有常驻自动格式化开关。[验证等级](../../../docs/RELEASES.md)为 `hw_verified`（`v0.2.1`）。
 
 - 使用已有 L1、配套 L2 和八插件清单。从仓库根目录执行 `python3 mods/build.py --features all --all-plugins work/dual/modules`。将 `LUMEN.LMD` 放到卡 1 的 `/LUMIX/`，将八个 L3 和 `LIST.TXT` 放到 `/LUMIX/MODS/`。更新已有清单时保留启停选择，加入 `DUALFMT.LMD`。保留已有 UD 文件。按仓库规范读回核对字节与 CRC32。无需刷写 NAND。
 - 两张卡都必须可写，卡 2 空间足够，且事先没有 `\LUMIX`。插件拒绝合并同名目录。卡 1 必须是实际加载 Core 的卡，目录中需有非空 Core 和清单。
