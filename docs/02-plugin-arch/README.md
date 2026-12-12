@@ -1,6 +1,6 @@
 # L1-L3 插件化架构与核心插件（`02-plugin-arch/`）
 
-[← 返回文档总目录](../README.md)
+[← 返回文档总目录](../README.md) · [插件使用说明与加载顺序](../../mods/README.md#插件索引)
 
 包含 RTOS 微加载器 `sd_loader`、SMU 托管堆、LMOD v2 重定位、动态 Hook 引擎、Core ABI v11 四分类挂载、独立子页、双主题、原生 Fn 与 PS_MGR 实证。
 
@@ -21,3 +21,4 @@
 - [149-闪光灯提速插件FLSHFST交接-2026-12-12.md](149-闪光灯提速插件FLSHFST交接-2026-12-12.md) — 149 · 闪光灯提速插件 `FLSHFST.LMD` 交接（2026-12-12）
 - [150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v11.md](150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v11.md) — 150 · Lumen 四分类机内菜单、双主题无彩色高亮、Core ABI v11 通用分类挂载与 QEMU 验证
 - [151-L1挂载互斥与Phase-2重入.md](151-L1挂载互斥与Phase-2重入.md) — 151 · L1 挂载互斥与 Phase-2 重入、驻留 Core 保护和失败重试
+- [152-S5M2双卡安全格式化与DFS任务验证.md](152-S5M2双卡安全格式化与DFS任务验证.md) — 152 · 双卡安全格式化、DFS 任务与 FAT32 / exFAT 混插及原厂格式化回读

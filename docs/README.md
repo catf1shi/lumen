@@ -4,6 +4,8 @@
 
 ## 快速入口
 
+- [七个功能插件的机内入口、依赖和验证等级](../mods/README.md#插件索引)
+
 - **交互图谱**：[S5M2 V3.7 全工作流字节级图谱](visual/S5M2_V37_全工作流图谱.html) · [菜单设计说明](visual/菜单设计说明.html)
 - **发布台账**：[RELEASES.md](RELEASES.md) · [manifest.json](releases/manifest.json)
 - **现行核心规范**：[103 可刷入固件包制作与验证规范](01-specs/103-可刷入固件包制作与验证规范.md) · [127 启动链保护](01-specs/127-启动链保护-刷入后不得覆盖引导分区.md) · [131 两文件 SD 救砖卡](01-specs/131-两文件SD救砖卡-SD_DAT加固件BIN实现与验证.md) · [142 插件开发标准与受保护设置](01-specs/142-S5M2插件开发标准与受保护设置自动记忆回退规范.md)
@@ -35,6 +37,7 @@
 - [149-闪光灯提速插件FLSHFST交接-2026-12-12.md](02-plugin-arch/149-闪光灯提速插件FLSHFST交接-2026-12-12.md) — 149 · 闪光灯提速插件 `FLSHFST.LMD` 交接（2026-12-12）
 - [150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v11.md](02-plugin-arch/150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v11.md) — 150 · Lumen 四分类机内菜单、双主题无彩色高亮、Core ABI v11 通用分类挂载与 QEMU 验证
 - [151-L1挂载互斥与Phase-2重入.md](02-plugin-arch/151-L1挂载互斥与Phase-2重入.md) — 151 · L1 挂载互斥与 Phase-2 重入、驻留 Core 保护和失败重试
+- [152-S5M2双卡安全格式化与DFS任务验证.md](02-plugin-arch/152-S5M2双卡安全格式化与DFS任务验证.md) — 152 · 双卡安全格式化、DFS 任务与 FAT32 / exFAT 混插及原厂格式化回读
 
 ## 三、相机功能逆向与录制/色彩研究（[`03-features/`](03-features/README.md)）
 

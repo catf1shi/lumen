@@ -24,12 +24,13 @@
   - 动态 Hook 引擎与代码洞分配器、SMU 托管堆、A/B 双槽 KV 存储，以及 Guarded Setting（受保护设置开机恢复 / 关机零 SD I/O 安全回退）生命周期。
 - **L3 热加载插件（`/LUMIX/MODS/*.LMD`）**：
   - **`PS_MGR.LMD`**（`mods/photo_style_mgr/`）— 照片格调单写者共享服务（含 Path B 3D LUT 独立缓存键、ISP / B2B 修正及 v2 子插件热重载支持）与 OpenVG 图标渲染器；
-  - **`CINEA2.LMD`**（`mods/plugins/cinelike_a2/`）— 为 S5M2 带来 CineLike A2 照片格调（支持从本地 S5M2 V3.7 与 S1M2E 固件提取 3D LUT、色调曲线、色彩记录及多语言标题生成）；
-  - **`arri_logc3`**（`mods/plugins/arri_logc3/`）— **仅提供基于本地官方固件提取并编译的源码与脚本，不提供/不分发任何预编译 `LOGC3.LMD` 产物**；
-  - **`LITE60.LMD`**（`mods/plugins/mp4lite_4k60/`）— 解锁 MP4 (Lite) 4K 60p 50Mbps 录制档位（接入 Guarded Setting 持久化与关机回退）；
-  - **`ISPCLEAN.LMD`**（`mods/plugins/isp_clean/`）— ISP 画面洁净模式（直连机内 OSD 开关与配置持久化）。
-  - **`FLSHFST.LMD`**（`mods/plugins/flash_fast/`）— 闪光提速子页和连拍帧率显示。
-  - **`SHUTTER.LMD`**（`mods/plugins/shutter_sound/`）— 在拍摄页选择电子快门声。
+  - [`CINEA2.LMD`](mods/plugins/cinelike_a2/README.md) — 为 S5M2 带来 CineLike A2 照片格调（支持从本地 S5M2 V3.7 与 S1M2E 固件提取 3D LUT、色调曲线、色彩记录及多语言标题生成）；
+  - [`LOGC3.LMD`](mods/plugins/arri_logc3/README.md) — **仅提供基于本地官方固件提取并编译的源码与脚本，不提供/不分发任何预编译 `LOGC3.LMD` 产物**；
+  - [`LITE60.LMD`](mods/plugins/mp4lite_4k60/README.md) — 增加 MP4 (Lite) 4K 59.94p 50 Mbps 录制档位（接入 Guarded Setting 持久化与关机回退）；
+  - [`ISPCLEAN.LMD`](mods/plugins/isp_clean/README.md) — ISP 画面洁净模式（直连机内 OSD 开关与配置持久化）。
+  - [`FLSHFST.LMD`](mods/plugins/flash_fast/README.md) — 闪光提速子页和连拍帧率显示。
+  - [`SHUTTER.LMD`](mods/plugins/shutter_sound/README.md) — 在拍摄页选择电子快门声。
+  - [`DUALFMT.LMD`](mods/plugins/dual_format/README.md) — 扩展页的双卡安全格式化。**会清空两张卡，仅尝试保留卡 1 的 LUMIX。仅通过 QEMU 验证。**
 - **固件容器与开发工具链（`tools/`）**：
   - 官方 `.bin` UPD 容器全量并行解密解包（`upd_extract.py`）、5 轮 AES-CBC 加解密（`aes_pure.py`）、重打包（`build_package.py`）与 LMOD v1/v2 编译器（`build_lmod.py`）；
   - 引导链门禁（`boot_guard.py`、`nand_boot_guard.py`）与实验性防砖/救砖工具（`build_optA_loader1.py`、`build_sddat.py`、`make_recovery_card.py`）；
@@ -113,7 +114,9 @@ python3 mods/plugins/isp_clean/build_plugin.py --out work/lmod/ISPCLEAN.LMD
 python3 tools/packaging/build_lmod.py build --src mods/plugins/mp4lite_4k60/lite60_plugin.c --name LITE60 --reloc --out work/lmod/LITE60.LMD
 ```
 
-SD 卡目录结构（支持卡槽 1，卡槽 1 无 `LUMEN.LMD` 时自动回退卡槽 2）：
+完整的八模块清单可用 `python3 mods/build.py --features all --all-plugins work/build/modules` 在新目录生成。各模块的菜单、加载顺序和验证范围见[插件索引](mods/README.md#插件索引)。
+
+以下为部分插件的 SD 卡目录示例（支持卡槽 1，卡槽 1 无 `LUMEN.LMD` 时自动回退卡槽 2）：
 
 ```text
 /LUMIX/

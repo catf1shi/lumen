@@ -24,12 +24,13 @@ Open-source RTOS hot-loading micro-loader, L3 feature plugins, firmware decrypt/
   - Dynamic hook engine and code-arena allocator, SMU-managed heap, A/B ping-pong KV store, and Guarded Setting lifecycle (boot restore + zero SD I/O power-off rollback).
 - **L3 Hot-Loadable Plugins (`/LUMIX/MODS/*.LMD`)**:
   - **`PS_MGR.LMD`** (`mods/photo_style_mgr/`) — Single-writer Photo Style shared service (with independent Path B 3D LUT cache keys, ISP/B2B fixes, and v2 sub-plugin hot-reload) plus OpenVG glyph renderer;
-  - **`CINEA2.LMD`** (`mods/plugins/cinelike_a2/`) — Adds the CineLike A2 Photo Style to S5M2 (extracts donor 3D LUT, tone curves, color records, and localized strings from local decrypted S5M2 V3.7 + S1M2E firmware);
-  - **`arri_logc3`** (`mods/plugins/arri_logc3/`) — **Build recipe only: source & script to extract and compile locally from your own official firmware; NO prebuilt `LOGC3.LMD` binary is provided or distributed**;
-  - **`LITE60.LMD`** (`mods/plugins/mp4lite_4k60/`) — Unlocks MP4 (Lite) 4K 60p 50Mbps recording with Guarded Setting persistence and rollback;
-  - **`ISPCLEAN.LMD`** (`mods/plugins/isp_clean/`) — ISP Clean mode controllable directly from the in-camera OSD.
-  - **`FLSHFST.LMD`** (`mods/plugins/flash_fast/`) adds the Flash Fast subpage and burst frame rate display.
-  - **`SHUTTER.LMD`** (`mods/plugins/shutter_sound/`) adds electronic shutter sound selection to Shooting.
+  - [`CINEA2.LMD`](mods/plugins/cinelike_a2/README.md) — Adds the CineLike A2 Photo Style to S5M2 (extracts donor 3D LUT, tone curves, color records, and localized strings from local decrypted S5M2 V3.7 + S1M2E firmware);
+  - [`LOGC3.LMD`](mods/plugins/arri_logc3/README.md) — **Build recipe only: source & script to extract and compile locally from your own official firmware; NO prebuilt `LOGC3.LMD` binary is provided or distributed**;
+  - [`LITE60.LMD`](mods/plugins/mp4lite_4k60/README.md) — Adds MP4 (Lite) 4K 59.94p 50 Mbps recording with Guarded Setting persistence and rollback;
+  - [`ISPCLEAN.LMD`](mods/plugins/isp_clean/README.md) — ISP Clean mode controllable directly from the in-camera OSD.
+  - [`FLSHFST.LMD`](mods/plugins/flash_fast/README.md) adds the Flash Fast subpage and burst frame rate display.
+  - [`SHUTTER.LMD`](mods/plugins/shutter_sound/README.md) adds electronic shutter sound selection to Shooting.
+  - [`DUALFMT.LMD`](mods/plugins/dual_format/README.md) adds dual-card formatting under Extensions. **This erases both cards and attempts to preserve only the LUMIX folder on card 1. Tested in QEMU only.**
 - **Firmware Container & Tooling (`tools/`)**:
   - Parallel UPD decrypt/extract (`upd_extract.py`), 5-round AES-CBC crypto (`aes_pure.py`), package builder (`build_package.py`), and LMOD v1/v2 toolchain (`build_lmod.py`);
   - Boot-chain guards (`boot_guard.py`, `nand_boot_guard.py`) and experimental anti-brick/recovery tools (`build_optA_loader1.py`, `build_sddat.py`, `make_recovery_card.py`);
@@ -40,6 +41,8 @@ Open-source RTOS hot-loading micro-loader, L3 feature plugins, firmware decrypt/
   - `docs/` — Full research documentation organized into 7 categories; see [docs/README.md](docs/README.md).
 
 ## In-Camera Usage
+
+See the [plugin index in Chinese](mods/README.md#插件索引) for menu locations, loading order and verification status.
 
 After flashing the Stage-1 loader and placing `/LUMIX/` on your SD card, boot the camera and open **Lumen** via either of the two native entry points (both are persisted via SD A/B KV and **never intrude into stock Main Menu categories**; removing the SD card restores stock behavior):
 
