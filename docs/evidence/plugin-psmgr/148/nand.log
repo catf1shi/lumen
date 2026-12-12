@@ -1,0 +1,5 @@
+work/p31-heap/out-pass/nand-cold.raw 276824064 340df4e4fdd367b7b2df6d2fe51d0f843dc99566679a9fee8b6c760b7f26f7de
+work/plugin-psmgr/148-accept-boot1/nand-cold.raw 276824064 26f62fbe5753eb288ffdf7e4c8b0687e965568aea2e8dc2fd35cc6354c7a93ba
+program 46923776 8e50f50d9d8808ff380649c483850d726c259088685075e5c5b48bfcbfc46eca
+compress_pr (Stage-1) 16777216 692e4e4573fd8af70ec4c904fd877650d7aa08c86db9fc822887a195b706c32d
+loader1 PB0..3 and MBR identical; changed logical blocks ['0x30f', '0x315', '0x316', '0x317', '0x441', '0x442']

@@ -1,0 +1,212 @@
+Stock V3.7 / single FAT32 SDHC card in slot 1 / --camera-ui
+QMP physical memory reads are from the recorded menu attempts.
+Timestamps are host local time (Asia/Shanghai); request indices count all SD reads since boot.
+A trace plugin, where listed, observes guest CPU execution; QMP readback and SD tracing are used in all cases.
+
+[adc800] feat control, SoC only, 800; CPU trace plugin = True
+FAT file SHA-256 99180a1738d74d0d0062e146dd0f239f65cb5bca6b49a8d2a1a94a8018d93ffa (179207168 bytes)
+06-attempt
+xp /1bx 0x415d07eaa
+0000000415d07eaa: 0x06
+xp /2bx 0x415d5a2d8
+0000000415d5a2d8: 0x05 0x00
+xp /2bx 0x40f819216
+000000040f819216: 0x06 0x00
+xp /12wx 0x0dff5000
+000000000dff5000: 0x000042ff 0x00002000 0x00001c0b 0x00000000
+000000000dff5010: 0x00000206 0x00000000 0x00000320 0x00000206
+LCD (OCR): Unable to update. Please charge the battery.
+Guest OSD words: [0, 110, 16, 0, 16844775, 1, 0, 0]
+2026-12-02 01:22:10	06-attempt	start	1484
+2026-12-02 01:22:12	06-attempt	end	1485
+Full SD trace: 1485 requests; SHA-256 e5538399135237389c79d44b06e8a845dd97ade49ab28489d2cd6fda292b81fc
+Last SD request: sdcard_read_block addr 0x810000 size 0x200
+
+[adc840] feat control, SoC only, 840; CPU trace plugin = True
+FAT file SHA-256 99180a1738d74d0d0062e146dd0f239f65cb5bca6b49a8d2a1a94a8018d93ffa (179207168 bytes)
+06-attempt
+xp /1bx 0x415d07eaa
+0000000415d07eaa: 0x06
+xp /2bx 0x415d5a2d8
+0000000415d5a2d8: 0x05 0x00
+xp /2bx 0x40f819216
+000000040f819216: 0x06 0x00
+xp /12wx 0x0dff5000
+000000000dff5000: 0x000042ff 0x00002000 0x00001c0b 0x00000000
+000000000dff5010: 0x00000206 0x00000000 0x00000348 0x00000206
+LCD (OCR): Unable to update. Please charge the battery.
+Guest OSD words: [0, 110, 16, 0, 16844775, 1, 0, 0]
+2026-12-02 01:22:12	06-attempt	start	1484
+2026-12-02 01:22:15	06-attempt	end	1485
+Full SD trace: 1485 requests; SHA-256 e5538399135237389c79d44b06e8a845dd97ade49ab28489d2cd6fda292b81fc
+Last SD request: sdcard_read_block addr 0x810000 size 0x200
+
+[dual800] feat, both inputs, 800; CPU trace plugin = True
+FAT file SHA-256 99180a1738d74d0d0062e146dd0f239f65cb5bca6b49a8d2a1a94a8018d93ffa (179207168 bytes)
+06-attempt
+xp /1bx 0x415d07eaa
+0000000415d07eaa: 0x02
+xp /2bx 0x415d5a2d8
+0000000415d5a2d8: 0x05 0x04
+xp /2bx 0x40f819216
+000000040f819216: 0x02 0x00
+xp /3hx 0x415d07eb0
+0000000415d07eb0: 0x0320 0x0320 0x0000
+xp /1hx 0x415d5a696
+0000000415d5a696: 0x0b89
+xp /1bx 0x415d71aa6
+0000000415d71aa6: 0x02
+xp /12wx 0x0dff5000
+000000000dff5000: 0x000042ff 0x00002000 0x00001c0b 0x00000000
+000000000dff5010: 0x00000206 0x00000000 0x00000320 0x00000206
+LCD (OCR): Body Firmware version on the memory card is already installed.
+Guest OSD words: [0, 583, 16, 0, 16844775, 1, 0, 0]
+2026-12-02 01:24:27	06-attempt	start	1484
+2026-12-02 01:24:29	06-attempt	end	1485
+Full SD trace: 1485 requests; SHA-256 e5538399135237389c79d44b06e8a845dd97ade49ab28489d2cd6fda292b81fc
+Last SD request: sdcard_read_block addr 0x810000 size 0x200
+
+[dual840] feat, default 840; CPU trace plugin = True
+FAT file SHA-256 99180a1738d74d0d0062e146dd0f239f65cb5bca6b49a8d2a1a94a8018d93ffa (179207168 bytes)
+06-attempt
+xp /1bx 0x415d07eaa
+0000000415d07eaa: 0x01
+xp /2bx 0x415d5a2d8
+0000000415d5a2d8: 0x05 0x05
+xp /2bx 0x40f819216
+000000040f819216: 0x01 0x00
+xp /3hx 0x415d07eb0
+0000000415d07eb0: 0x0348 0x0348 0x0000
+xp /1hx 0x415d5a696
+0000000415d5a696: 0x0c1c
+xp /1bx 0x415d71aa6
+0000000415d71aa6: 0x01
+xp /12wx 0x0dff5000
+000000000dff5000: 0x000042ff 0x00002000 0x00001c0b 0x00000000
+000000000dff5010: 0x00000206 0x00000000 0x00000348 0x00000206
+LCD (OCR): Body Firmware version on the memory card is already installed.
+Guest OSD words: [0, 583, 16, 0, 16844775, 1, 0, 0]
+2026-12-02 01:24:06	06-attempt	start	1484
+2026-12-02 01:24:09	06-attempt	end	1485
+Full SD trace: 1485 requests; SHA-256 e5538399135237389c79d44b06e8a845dd97ade49ab28489d2cd6fda292b81fc
+Last SD request: sdcard_read_block addr 0x810000 size 0x200
+
+[feat840-no-probe] feat, default 840; CPU trace plugin = False
+FAT file SHA-256 99180a1738d74d0d0062e146dd0f239f65cb5bca6b49a8d2a1a94a8018d93ffa (179207168 bytes)
+06-attempt
+xp /1bx 0x415d07eaa
+0000000415d07eaa: 0x01
+xp /2bx 0x415d5a2d8
+0000000415d5a2d8: 0x05 0x05
+xp /2bx 0x40f819216
+000000040f819216: 0x01 0x00
+xp /3hx 0x415d07eb0
+0000000415d07eb0: 0x0348 0x0348 0x0000
+xp /1hx 0x415d5a696
+0000000415d5a696: 0x0c1c
+xp /1bx 0x415d71aa6
+0000000415d71aa6: 0x01
+xp /12wx 0x0dff5000
+000000000dff5000: 0x000042ff 0x00002000 0x00001c0b 0x00000000
+000000000dff5010: 0x00000206 0x00000000 0x00000348 0x00000206
+LCD (OCR): Body Firmware version on the memory card is already installed.
+Guest OSD words: [0, 583, 16, 0, 16844775, 1, 0, 0]
+2026-12-02 01:29:29	06-attempt	start	1484
+2026-12-02 01:29:31	06-attempt	end	1485
+Full SD trace: 1485 requests; SHA-256 e5538399135237389c79d44b06e8a845dd97ade49ab28489d2cd6fda292b81fc
+Last SD request: sdcard_read_block addr 0x810000 size 0x200
+
+[stable840-traced] main, default 840; CPU trace plugin = True
+FAT file SHA-256 99180a1738d74d0d0062e146dd0f239f65cb5bca6b49a8d2a1a94a8018d93ffa (179207168 bytes)
+06-attempt
+xp /1bx 0x415d07eaa
+0000000415d07eaa: 0x01
+xp /2bx 0x415d5a2d8
+0000000415d5a2d8: 0x05 0x05
+xp /2bx 0x40f819216
+000000040f819216: 0x01 0x00
+xp /3hx 0x415d07eb0
+0000000415d07eb0: 0x0348 0x0348 0x0000
+xp /1hx 0x415d5a696
+0000000415d5a696: 0x0c1c
+xp /1bx 0x415d71aa6
+0000000415d71aa6: 0x01
+xp /12wx 0x0dff5000
+000000000dff5000: 0x000042ff 0x00002000 0x00001c0b 0x00000000
+000000000dff5010: 0x00000206 0x00000000 0x00000348 0x00000206
+LCD (OCR): Body Firmware version on the memory card is already installed.
+Guest OSD words: [0, 583, 16, 0, 16844775, 1, 0, 0]
+2026-12-02 01:29:16	06-attempt	start	1484
+2026-12-02 01:29:19	06-attempt	end	1485
+Full SD trace: 1485 requests; SHA-256 e5538399135237389c79d44b06e8a845dd97ade49ab28489d2cd6fda292b81fc
+Last SD request: sdcard_read_block addr 0x810000 size 0x200
+
+[stable840] main, default 840; CPU trace plugin = False
+FAT file SHA-256 99180a1738d74d0d0062e146dd0f239f65cb5bca6b49a8d2a1a94a8018d93ffa (179207168 bytes)
+06-attempt
+xp /1bx 0x415d07eaa
+0000000415d07eaa: 0x01
+xp /2bx 0x415d5a2d8
+0000000415d5a2d8: 0x05 0x05
+xp /2bx 0x40f819216
+000000040f819216: 0x01 0x00
+xp /3hx 0x415d07eb0
+0000000415d07eb0: 0x0348 0x0348 0x0000
+xp /1hx 0x415d5a696
+0000000415d5a696: 0x0c1c
+xp /1bx 0x415d71aa6
+0000000415d71aa6: 0x01
+xp /12wx 0x0dff5000
+000000000dff5000: 0x000042ff 0x00002000 0x00001c0b 0x00000000
+000000000dff5010: 0x00000206 0x00000000 0x00000348 0x00000206
+LCD (OCR): File for firmware update cannot be found.
+Guest OSD words: [0, 576, 16, 0, 16844775, 1, 0, 0]
+2026-12-02 01:26:34	06-attempt	start	1484
+2026-12-02 01:26:36	06-attempt	end	1485
+08-retry
+xp /1bx 0x415d07eaa
+0000000415d07eaa: 0x01
+xp /2bx 0x415d5a2d8
+0000000415d5a2d8: 0x05 0x05
+xp /2bx 0x40f819216
+000000040f819216: 0x01 0x00
+xp /3hx 0x415d07eb0
+0000000415d07eb0: 0x0348 0x0348 0x0000
+xp /1hx 0x415d5a696
+0000000415d5a696: 0x0c1c
+xp /1bx 0x415d71aa6
+0000000415d71aa6: 0x01
+xp /12wx 0x0dff5000
+000000000dff5000: 0x000042ff 0x00002000 0x00001c0b 0x00000000
+000000000dff5010: 0x00000206 0x00000000 0x00000348 0x00000206
+LCD (OCR): File for firmware update cannot be found.
+Guest OSD words: [0, 576, 16, 0, 16844775, 1, 0, 0]
+2026-12-02 01:27:33	08-retry	start	1485
+2026-12-02 01:27:35	08-retry	end	1486
+Full SD trace: 1486 requests; SHA-256 cff0960b164d423b06a161c734b1ad701b4d24985f7a8ba740699b762512e017
+Last SD request: sdcard_read_block addr 0x810000 size 0x200
+
+[main840-repeat] main, default 840, independent cold start; CPU trace plugin = False
+FAT file SHA-256 99180a1738d74d0d0062e146dd0f239f65cb5bca6b49a8d2a1a94a8018d93ffa (179207168 bytes)
+06-attempt
+xp /1bx 0x415d07eaa
+0000000415d07eaa: 0x01
+xp /2bx 0x415d5a2d8
+0000000415d5a2d8: 0x05 0x05
+xp /2bx 0x40f819216
+000000040f819216: 0x01 0x00
+xp /3hx 0x415d07eb0
+0000000415d07eb0: 0x0348 0x0348 0x0000
+xp /1hx 0x415d5a696
+0000000415d5a696: 0x0c1c
+xp /1bx 0x415d71aa6
+0000000415d71aa6: 0x01
+xp /12wx 0x0dff5000
+000000000dff5000: 0x000042ff 0x00002000 0x00001c0b 0x00000000
+000000000dff5010: 0x00000206 0x00000000 0x00000348 0x00000206
+LCD (OCR): Body Firmware version on the memory card is already installed.
+Guest OSD words: [0, 583, 16, 0, 16844775, 1, 0, 0]
+2026-12-02 01:31:44	06-attempt	start	1484
+2026-12-02 01:31:46	06-attempt	end	1485
+Full SD trace: 1485 requests; SHA-256 e5538399135237389c79d44b06e8a845dd97ade49ab28489d2cd6fda292b81fc
+Last SD request: sdcard_read_block addr 0x810000 size 0x200

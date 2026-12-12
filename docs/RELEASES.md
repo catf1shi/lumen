@@ -1,0 +1,224 @@
+# 固件与插件发布台账（RELEASES）
+
+> 本文件由 `python3 tools/release_manager.py` 根据 [docs/releases/manifest.json](releases/manifest.json) 自动生成。
+> 严禁将 `*.bin` 等大体积固件二进制直接提交进 Git；所有已验证成品均作为自建 Git 仓库 Release 附件分发，含密钥的 `SD.DAT` 严禁上传。
+
+## 一、已验证与发布版本总览
+
+| Tag | 状态 | 类别 | 固件版本 | 防砖桩与热键 | 附件数 | Git Release |
+|---|---|---|---|---|---|---|
+| `v3.80-pure-l1-r1` | 真机已验证 | 纯 L1 底包+插件 | 0x0380, 0x0390 | optA-v2 (Playback + 半按快门) | 7 | [Release](https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-pure-l1-r1) |
+| `v3.80-plugins-p12-rc1` | QEMU 已验证 | SD 卡插件更新 | SD 卡热加载（无需重刷 NAND） | 沿用机身纯 L1 底包 | 5 | [Release](https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p12-rc1) |
+| `v3.80-plugins-p12-r1` | 真机已验证 | SD 卡插件更新 | SD 卡热加载（无需重刷 NAND） | 沿用机身纯 L1 底包 | 5 | [Release](https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p12-r1) |
+| `v3.80-plugins-p12-r2` | 真机已验证 | SD 卡插件更新 | SD 卡热加载（无需重刷 NAND） | 沿用机身纯 L1 底包 | 5 | [Release](https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p12-r2) |
+| `v3.80-plugins-p13-r1` | 真机已验证 | SD 卡插件更新 | SD 卡热加载（无需重刷 NAND） | 沿用机身纯 L1 底包 | 8 | [Release](https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p13-r1) |
+| `v3.80-plugins-p13-r2` | 真机已验证 | SD 卡插件更新 | SD 卡热加载（无需重刷 NAND） | 沿用机身纯 L1 底包 | 8 | [Release](https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p13-r2) |
+| `v3.80-plugins-p13-r3` | 真机已验证 | SD 卡插件更新 | SD 卡热加载（无需重刷 NAND） | 沿用机身纯 L1 底包 | 8 | [Release](https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p13-r3) |
+
+## 二、各版本详情与校验信息
+
+### `v3.80-pure-l1-r1` — S5M2 V3.80 纯 L1 底包 + 双插件 + optA-v2 配套救砖包 (真机已验证)
+- **Git Release**: https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-pure-l1-r1
+- **发布时间 (UTC)**: 2026-12-09T15:51:21Z
+- **本地归档目录**: `work/releases/v3.80-pure-l1-r1`
+
+- **发布状态**: `hw_verified`（真机已验证）
+- **产物类别**: `pure-l1`（纯 L1 底包+插件）
+- **固件版本**: 0x0380, 0x0390
+- **防砖桩 / 热键**: optA-v2 (Playback + 半按快门)
+- **对应代码提交**: `8f77ac4`
+
+### 说明
+
+完整收录 work/release-v380-plugin/ 已真机验证交付物：主卡纯 L1 底包 S5M2_V38.BIN（0x0380，optA-v2 Playback+半按快门，eep_fix=1，不动 05_program）、双插件稳定版（CineLike A2 + MP4 Lite 4K60），以及配套 optA-v2 救砖/还原底包 S5M2_R39.BIN（0x0390）。依安全红线不含展开 AES-5 轮密钥的 SD.DAT（本地保留于 work/release-v380-plugin/rescue-card/SD.DAT，可用 tools/sd_recovery/build_sddat.py 复现）；新版 optA-v3 (Playback+LVF) 救砖包尚未验证通过，暂不纳入发布。
+
+### 文件校验清单
+
+| 文件名 | 大小 | CRC32 | SHA-256 | 关键信息 |
+|---|---|---|---|---|
+| `S5M2_V38.BIN` | 170.9 MiB (179,207,168 B) | `04c53f55` | `44203dee0603dc03…` | ver=0x0380; stub=optA-v2 (Playback + 半按快门); changed=loader1#1,compress_pr#6,eep_fix#18; guard=real-hardware-pass |
+| `S5M2_R39.BIN` | 170.9 MiB (179,207,168 B) | `c6278868` | `04859d3f67f20479…` | ver=0x0390; stub=optA-v2 (Playback + 半按快门); changed=loader1#1,eep_fix#18; guard=real-hardware-pass |
+| `S5M2DK.LMD` | 9.1 KiB (9,352 B) | `a8e77a87` | `76519f5c9721c0c7…` | ABI v1 flags=0x01 va=0x102a00000 name=`S5M2DK` |
+| `CINEA2.LMD` | 73.2 KiB (74,988 B) | `163a069c` | `4efb27a5ea89e640…` | ABI v1 flags=0x01 va=0x102ae0000 name=`CINEA2` |
+| `LITE60.LMD` | 6.9 KiB (7,016 B) | `5237be22` | `e89fb448512805f3…` | ABI v1 flags=0x01 va=0x102a60000 name=`LITE60` |
+| `LIST.TXT` | 22 B | `b7f0a3fd` | `a4d7950a9ed48649…` | - |
+| `LUMIX-plugins-v3.80-r1.zip` | 52.3 KiB (53,560 B) | `a247fb10` | `cc42019f3743e2a0…` | SD 卡 /LUMIX 一键解压包 |
+
+### `v3.80-plugins-p12-rc1` — S5M2 SD 卡插件包 P1.2 Pre-release (ABI v5 + 暖关机自清理 + 动态 Hook)
+- **Git Release**: https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p12-rc1
+- **发布时间 (UTC)**: 2026-12-09T15:30:14Z
+- **本地归档目录**: `work/releases/v3.80-plugins-p12-rc1`
+
+- **发布状态**: `qemu_verified`（QEMU 已验证）
+- **产物类别**: `plugins`（SD 卡插件更新）
+- **固件版本**: SD 卡热加载（无需重刷 NAND）
+- **防砖桩 / 热键**: 沿用机身纯 L1 底包
+- **依赖底包版本**: `v3.80-pure-l1-r1`
+- **对应代码提交**: `1b779eb`
+
+### 说明
+
+纯 SD 卡插件热更新（无需重刷机身 NAND，沿用 v3.80-pure-l1-r1 纯 L1 底包）。S5M2DK.LMD 升级至 ABI v5：合入 P0.1 暖关机自动回退与清理（防重启污染 EEPROM）、P1.1 LMOD v2 零基址重定位、P3.1 SMU 托管堆与 P1.2 链式动态 Hook 引擎；LIST.TXT 仅启用 CINEA2.LMD 与 LITE60.LMD。已完成 QEMU 端到端全功能+暖关机回归，待上真机验收后转正式版。
+
+### 文件校验清单
+
+| 文件名 | 大小 | CRC32 | SHA-256 | 关键信息 |
+|---|---|---|---|---|
+| `S5M2DK.LMD` | 26.8 KiB (27,480 B) | `ae31b548` | `b83e9624dc120b8f…` | ABI v1 flags=0x01 va=0x102a00000 name=`S5M2DK` |
+| `CINEA2.LMD` | 73.5 KiB (75,256 B) | `e2544919` | `eb1f08193453c1ba…` | ABI v2 flags=0x05 va=0x0 name=`CINEA2` |
+| `LITE60.LMD` | 7.0 KiB (7,152 B) | `2c96c5ba` | `d7817954ad4a4335…` | ABI v2 flags=0x05 va=0x0 name=`LITE60` |
+| `LIST.TXT` | 22 B | `b7f0a3fd` | `a4d7950a9ed48649…` | - |
+| `LUMIX-plugins-p12-rc1.zip` | 63.2 KiB (64,702 B) | `35fc8300` | `d696f840fa1fdb59…` | SD 卡 /LUMIX 一键解压包 |
+
+### `v3.80-plugins-p12-r1` — S5M2 SD 卡插件包 P1.2 正式版 (ABI v6 + 受保护设置自动记忆与安全回退，真机已验证)
+- **Git Release**: https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p12-r1
+- **发布时间 (UTC)**: 2026-12-09T17:27:08Z
+- **本地归档目录**: `work/releases/v3.80-plugins-p12-r1`
+
+- **发布状态**: `hw_verified`（真机已验证）
+- **产物类别**: `plugins`（SD 卡插件更新）
+- **固件版本**: SD 卡热加载（无需重刷 NAND）
+- **防砖桩 / 热键**: 沿用机身纯 L1 底包
+- **依赖底包版本**: `v3.80-pure-l1-r1`
+- **对应代码提交**: `f9c9386`
+
+### 说明
+
+纯 SD 卡插件热更新（无需重刷机身 NAND，沿用 v3.80-pure-l1-r1 纯 L1 底包）。S5M2DK.LMD（30,608 B, CRC32=0x0cdf8925）升级至 ABI v6（Guarded-Setting 标准）：通过 P1.2 运行期 Hook（LITE60 Hook 0x11CF78D60；CINEA2 Hook 0x11CFA85A0 + 0x11CFA2AE0）即时边沿同步自定义档位至 SD 卡 A/B KV，PRE_FLUSH 零 SD I/O 安全回退写回原厂默认，带卡冷启自动恢复（含无卡改选不覆盖护栏）。LIST.TXT 仅启用 CINEA2.LMD（76,728 B）与 LITE60.LMD（7,536 B）；已完成 76/76 Host 单测、QEMU 三阶段双启动回归及真机 S5M2 实测验收。
+
+### 文件校验清单
+
+| 文件名 | 大小 | CRC32 | SHA-256 | 关键信息 |
+|---|---|---|---|---|
+| `S5M2DK.LMD` | 29.9 KiB (30,608 B) | `0cdf8925` | `70134ed5387e9dc8…` | ABI v1 flags=0x01 va=0x102a00000 name=`S5M2DK` |
+| `CINEA2.LMD` | 74.9 KiB (76,728 B) | `2059c8fd` | `271b4649eb8275aa…` | ABI v1 flags=0x01 va=0x102ae0000 name=`CINEA2` |
+| `LITE60.LMD` | 7.4 KiB (7,536 B) | `952d1fa4` | `26c3b73752f5c6b7…` | ABI v2 flags=0x05 va=0x0 name=`LITE60` |
+| `LIST.TXT` | 22 B | `b7f0a3fd` | `a4d7950a9ed48649…` | - |
+| `LUMIX-plugins-p12-r1.zip` | 65.9 KiB (67,509 B) | `c81216b4` | `ea1d09bb9d43e174…` | SD 卡 /LUMIX 一键解压包 |
+
+### `v3.80-plugins-p12-r2` — S5M2 SD 卡插件包 P1.2 正式版 r2 (修复 CineLike A2 Q 菜单图标与名称，真机已验证)
+- **Git Release**: https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p12-r2
+- **发布时间 (UTC)**: 2026-12-09T18:21:36Z
+- **本地归档目录**: `work/releases/v3.80-plugins-p12-r2`
+
+- **发布状态**: `hw_verified`（真机已验证）
+- **产物类别**: `plugins`（SD 卡插件更新）
+- **固件版本**: SD 卡热加载（无需重刷 NAND）
+- **防砖桩 / 热键**: 沿用机身纯 L1 底包
+- **依赖底包版本**: `v3.80-pure-l1-r1`
+- **对应代码提交**: `fbbd55b`
+
+### 说明
+
+纯 SD 卡插件热更新（无需重刷机身 NAND，沿用 v3.80-pure-l1-r1 纯 L1 底包）。在 v3.80-plugins-p12-r1（Core ABI v6 受保护设置自动记忆与 PRE_FLUSH 零 SD I/O 回退）基础上，修复 CineLike A2 在照片/视频 Q 菜单中格调格子空白、副标题缺失及底部格调条图标缺失的问题：CINEA2.LMD（79,936 B，CRC32=0x55914408）重定位 12_postboot1（BASE12=0x120F96000）与 07_postboot1 共 6 张 UI 表并改写 8 处指针、基于原厂 Q_D2+Q_LAND 合成 33x18 OpenVG fmt=11 CNEA2 矢量图标（经空闲 RID 0x153D / GID 0x1555 与 5-GID 跳板接入）。S5M2DK.LMD（30,608 B）、LITE60.LMD（7,536 B）与 LIST.TXT 保持与 r1 一致；已完成 80/80 Host 单测、QEMU 三阶段（冷启 + Q 菜单回归 + 关机回滚 + 带卡/无卡双启动）验证及 S5M2 真机实测确认。
+
+### 文件校验清单
+
+| 文件名 | 大小 | CRC32 | SHA-256 | 关键信息 |
+|---|---|---|---|---|
+| `S5M2DK.LMD` | 29.9 KiB (30,608 B) | `0cdf8925` | `70134ed5387e9dc8…` | ABI v1 flags=0x01 va=0x102a00000 name=`S5M2DK` |
+| `CINEA2.LMD` | 78.1 KiB (79,936 B) | `55914408` | `ced5962c1d8d5e6c…` | ABI v1 flags=0x01 va=0x102ae0000 name=`CINEA2` |
+| `LITE60.LMD` | 7.4 KiB (7,536 B) | `952d1fa4` | `26c3b73752f5c6b7…` | ABI v2 flags=0x05 va=0x0 name=`LITE60` |
+| `LIST.TXT` | 22 B | `b7f0a3fd` | `a4d7950a9ed48649…` | - |
+| `LUMIX-plugins-p12-r2.zip` | 67.8 KiB (69,472 B) | `aef9fa36` | `9603695cc7f5c16e…` | SD 卡 /LUMIX 一键解压包 |
+
+### `v3.80-plugins-p13-r1` — S5M2 SD 卡插件包 P1.3 正式版 (ABI v8 零闪烁机内 OSD + 原生 Fn/我的菜单入口 + ISP Clean + ARRI LogC3，真机已验证)
+- **Git Release**: https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p13-r1
+- **发布时间 (UTC)**: 2026-12-11T11:38:11Z
+- **本地归档目录**: `work/releases/v3.80-plugins-p13-r1`
+
+- **发布状态**: `hw_verified`（真机已验证）
+- **产物类别**: `plugins`（SD 卡插件更新）
+- **固件版本**: SD 卡热加载（无需重刷 NAND）
+- **防砖桩 / 热键**: 沿用机身纯 L1 底包
+- **依赖底包版本**: `v3.80-pure-l1-r1`
+- **对应代码提交**: `da3bf1d`
+
+### 说明
+
+纯 SD 卡插件热更新（无需重刷机身 NAND，沿用 v3.80-pure-l1-r1 纯 L1 底包）。S5M2DK.LMD（62,816 B，CRC32=0xad52c2d9）升级至 Core ABI v7/v8：新增服务注册与 --reloc 动态重定位、零闪烁主任务邮箱唤醒（0x000EE0FF）OpenVG/FDL 机内 OSD 框架、原生 Fn 快捷键（0x0130）与我的菜单（0x039B）双入口、0xFC 仅遮罩 GR0 图层投票、半按快门 S1 直返取景器及双缓冲关闭清理。配套全量 5 枚 LMOD v2 --reloc 插件：PS_MGR.LMD（照片格调单写者服务）、LITE60.LMD（MP4 Lite 4K 59.94p）、CINEA2.LMD（CineLike A2）、LOGC3.LMD（ARRI LogC3）与 ISPCLEAN.LMD（P2.5.1 ISP 降噪/锐化/30m 解除 30 站点可视化控制）。已完成单元测试、QEMU 冒烟与 S5M2 真机验收，零改动 Stage-1 L1 NAND，拔卡/关机自动回原厂。
+
+### 文件校验清单
+
+| 文件名 | 大小 | CRC32 | SHA-256 | 关键信息 |
+|---|---|---|---|---|
+| `S5M2DK.LMD` | 61.3 KiB (62,816 B) | `ad52c2d9` | `f628a42d42a3b9aa…` | ABI v1 flags=0x01 va=0x102a00000 name=`S5M2DK` |
+| `PS_MGR.LMD` | 21.7 KiB (22,176 B) | `d02dda8d` | `2f04c7a709a7ea07…` | ABI v2 flags=0x05 va=0x0 name=`PS_MGR` |
+| `LITE60.LMD` | 7.4 KiB (7,536 B) | `952d1fa4` | `26c3b73752f5c6b7…` | ABI v2 flags=0x05 va=0x0 name=`LITE60` |
+| `CINEA2.LMD` | 63.8 KiB (65,284 B) | `c723f29b` | `5737ed4677c4defd…` | ABI v2 flags=0x05 va=0x0 name=`CINEA2` |
+| `LOGC3.LMD` | 63.6 KiB (65,100 B) | `5536d631` | `f0eaff2ae7d72fa1…` | ABI v2 flags=0x05 va=0x0 name=`LOGC3` |
+| `ISPCLEAN.LMD` | 11.2 KiB (11,424 B) | `7a616874` | `8527dd0c83e21e77…` | ABI v2 flags=0x05 va=0x0 name=`ISPCLEAN` |
+| `LIST.TXT` | 56 B | `a1584583` | `d9c3ef981136a366…` | - |
+| `LUMIX-plugins-p13-r1.zip` | 130.6 KiB (133,686 B) | `47a80723` | `dae2fb8592851e57…` | SD 卡 /LUMIX 一键解压包 |
+
+### `v3.80-plugins-p13-r2` — Lumen — S5M2 SD 卡插件包 P1.3-r2 正式版 (极简全屏两栏 OSD + Mods 管理 + 真机已验证)
+- **Git Release**: https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p13-r2
+- **发布时间 (UTC)**: 2026-12-11T12:58:40Z
+- **本地归档目录**: `work/releases/v3.80-plugins-p13-r2`
+
+- **发布状态**: `hw_verified`（真机已验证）
+- **产物类别**: `plugins`（SD 卡插件更新）
+- **固件版本**: SD 卡热加载（无需重刷 NAND）
+- **防砖桩 / 热键**: 沿用机身纯 L1 底包
+- **依赖底包版本**: `v3.80-pure-l1-r1`
+- **对应代码提交**: `edac9d6`
+
+### 说明
+
+正式命名为 Lumen 的纯 SD 卡插件热更新（无需重刷机身 NAND，沿用 v3.80-pure-l1-r1 纯 L1 底包）。S5M2DK.LMD（65,496 B，整文件 CRC32=0x28aca01b，LMOD CRC32=0xcffcd093）包含三项升级：(1) 全屏 960×640 极简两栏 OSD 重构，移除顶部标题栏与底部说明/按键栏，引入 V3.7 原生 FDL 实测字宽表（UI_FDL_EM=78）实现精确右对齐与中英文防重叠；(2) 新增 Mods 目录页，读取并即时写回 \LUMIX\MODS\LIST.TXT（# 注释/取消注释 + 非截断安全填充）实现单插件启停持久化，严格锁定 Lumen 核心框架与 PS_MGR 照片格调服务不可关闭；(3) 原厂 Fn 按钮设置（0x0130）、我的菜单（0x039B）及内置页全面统一命名为 Lumen。配套全量 5 枚 LMOD v2 --reloc 插件（PS_MGR、LITE60、CINEA2、LOGC3、ISPCLEAN）。已完成 39 项单元测试、QEMU 中英文/双启动启停实测与 S5M2 真机验收，拔卡/关机自动回原厂。
+
+### 文件校验清单
+
+| 文件名 | 大小 | CRC32 | SHA-256 | 关键信息 |
+|---|---|---|---|---|
+| `S5M2DK.LMD` | 64.0 KiB (65,496 B) | `28aca01b` | `959cdd53aa406914…` | ABI v1 flags=0x01 va=0x102a00000 name=`S5M2DK` |
+| `PS_MGR.LMD` | 21.7 KiB (22,176 B) | `d02dda8d` | `2f04c7a709a7ea07…` | ABI v2 flags=0x05 va=0x0 name=`PS_MGR` |
+| `LITE60.LMD` | 7.4 KiB (7,536 B) | `952d1fa4` | `26c3b73752f5c6b7…` | ABI v2 flags=0x05 va=0x0 name=`LITE60` |
+| `CINEA2.LMD` | 63.8 KiB (65,284 B) | `c723f29b` | `5737ed4677c4defd…` | ABI v2 flags=0x05 va=0x0 name=`CINEA2` |
+| `LOGC3.LMD` | 63.6 KiB (65,100 B) | `5536d631` | `f0eaff2ae7d72fa1…` | ABI v2 flags=0x05 va=0x0 name=`LOGC3` |
+| `ISPCLEAN.LMD` | 11.2 KiB (11,424 B) | `7a616874` | `8527dd0c83e21e77…` | ABI v2 flags=0x05 va=0x0 name=`ISPCLEAN` |
+| `LIST.TXT` | 56 B | `a1584583` | `d9c3ef981136a366…` | - |
+| `LUMIX-lumen-p13-r2.zip` | 133.0 KiB (136,196 B) | `cf5349f7` | `30e5d24f760f29f1…` | SD 卡 /LUMIX 一键解压包 |
+
+### `v3.80-plugins-p13-r3` — Lumen — S5M2 SD 卡插件包 P1.3-r3 正式版 (A2/LogC3 深度 ISP 修复 + Path B 独立缓存键 + 真机已验证)
+- **Git Release**: https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p13-r3
+- **发布时间 (UTC)**: 2026-12-11T18:28:33Z
+- **本地归档目录**: `work/releases/v3.80-plugins-p13-r3`
+
+- **发布状态**: `hw_verified`（真机已验证）
+- **产物类别**: `plugins`（SD 卡插件更新）
+- **固件版本**: SD 卡热加载（无需重刷 NAND）
+- **防砖桩 / 热键**: 沿用机身纯 L1 底包
+- **依赖底包版本**: `v3.80-pure-l1-r1`
+- **对应代码提交**: `981b55c`
+
+### 说明
+
+纯 SD 卡插件热更新（无需重刷机身 NAND，沿用 v3.80-pure-l1-r1 纯 L1 底包）。主入口 L2 Core 为 LUMEN.LMD（66,640 B，ABI v8 极简两栏 OSD + Mods 管理），升级照片格调单写者服务与两枚色彩插件至 P1.3-r3（详见 docs/148）：(1) Path B 3D LUT 独立缓存键（A2=0x10013，LogC3=0x10014，消除与原厂 0x1F4A430 的 0x1000C 撞键），并将 06+0x8104E4 与 06+0x80DF00 完全解耦；(2) 修复 LogC3 第一 ISP Builder 06+0x984708 丢失活跃 w2，并补齐 4 处 3DNR/CNR/B2B +0x80 有符号插值偏移（0x7E13D0/0x7E4D44/0x7EBEB4/0x7FB540，判定 S5 +0xB == 0x1F）；(3) 补全 CineLike A2 专属 S1 0x424 色彩记录（06+0x1E9330C）、消除四档 tone case 硬编码 color_idx=0x10、开启 Path B 3D LUT（0x10013）、Full-Range mode=2 + 黑电平 16、+1.0 EV（0x100）曝光余量及 06+0x7FC0A4 17 半字 B2B 标定；(4) 修复 06+0x984060 掩码覆盖 0x1D/0x1F（严格保 x4）及 PS_MGR v2 子插件热重载指针/补丁重绑定。配套 LITE60.LMD 与 ISPCLEAN.LMD。已完成 89/89 Host 单测、4 组 QEMU 正/反序回归与 S5M2 真机验收，拔卡/关机自动回原厂。
+
+### 文件校验清单
+
+| 文件名 | 大小 | CRC32 | SHA-256 | 关键信息 |
+|---|---|---|---|---|
+| `LUMEN.LMD` | 65.1 KiB (66,640 B) | `497a7ead` | `4f8cee74e06f939a…` | ABI v1 flags=0x01 va=0x102a00000 name=`LUMEN` |
+| `PS_MGR.LMD` | 25.9 KiB (26,476 B) | `5dc7f4ea` | `787d0842e2faf6c7…` | ABI v2 flags=0x05 va=0x0 name=`PS_MGR` |
+| `LITE60.LMD` | 7.4 KiB (7,536 B) | `952d1fa4` | `26c3b73752f5c6b7…` | ABI v2 flags=0x05 va=0x0 name=`LITE60` |
+| `CINEA2.LMD` | 65.0 KiB (66,544 B) | `839601c2` | `b68c39079366fd28…` | ABI v2 flags=0x05 va=0x0 name=`CINEA2` |
+| `LOGC3.LMD` | 63.8 KiB (65,300 B) | `270ba11b` | `3c1bf58bd9a1a941…` | ABI v2 flags=0x05 va=0x0 name=`LOGC3` |
+| `ISPCLEAN.LMD` | 11.2 KiB (11,424 B) | `7a616874` | `8527dd0c83e21e77…` | ABI v2 flags=0x05 va=0x0 name=`ISPCLEAN` |
+| `LIST.TXT` | 56 B | `a1584583` | `d9c3ef981136a366…` | - |
+| `LUMIX-lumen-p13-r3.zip` | 137.1 KiB (140,397 B) | `c7118e8d` | `cbed3d6bb5302f84…` | SD 卡 /LUMIX 一键解压包 |
+
+## 三、未验证 / 暂不发布构建（仅本地登记）
+
+> 以下构建尚未完成全部冷启动或实机/模拟器全链路验证，**禁止推送为正式 Release**（如确需远端暂存只能 `--draft`）。
+
+### `unverified-optA-v3-lvf-20261209` — 新版 loader1-optA-v3 (Playback + LVF) 救砖与底包系列（未验证）
+- **状态**: `unverified`（未验证（暂不发布））
+- **未发布原因**: 新版救砖包尚未验证通过，仅本地登记留档，严禁推送为正式 Release
+
+| 产物路径 | 大小 | 固件版本 | 防砖桩 | 改动分区 | CRC32 | SHA-256 |
+|---|---|---|---|---|---|---|
+| `work/optA/S5M2_V380_optA_lvf_eep1.bin` | 170.9 MiB (179,207,168 B) | 0x0380 | optA-v3 (Playback + LVF) | loader1#1, eep_fix#18 | `0350448f` | `b6fd5fe524a0cb6d…` |
+| `work/optA/S5M2_V3A0_optA_lvf_eep1.bin` | 170.9 MiB (179,207,168 B) | 0x03a0 | optA-v3 (Playback + LVF) | loader1#1, eep_fix#18 | `dd471098` | `1b19ab4d2a26310d…` |
+| `work/optA/pkg-all-optA-lvf.bin` | 170.9 MiB (179,207,168 B) | 0x0380 | optA-v3 (Playback + LVF) | loader1#1, program#5, compress_pr#6, postboot1_r#7, eep_fix#18, osdover#26, osddata#27 | `28dd1705` | `c6fb48b105085fa0…` |

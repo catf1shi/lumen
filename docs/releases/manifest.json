@@ -1,0 +1,1165 @@
+{
+  "schema_version": 1,
+  "releases": [
+    {
+      "tag": "v3.80-pure-l1-r1",
+      "title": "S5M2 V3.80 纯 L1 底包 + 双插件 + optA-v2 配套救砖包 (真机已验证)",
+      "status": "hw_verified",
+      "category": "pure-l1",
+      "commit": "8f77ac4",
+      "base_nand_tag": null,
+      "summary": "完整收录 work/release-v380-plugin/ 已真机验证交付物：主卡纯 L1 底包 S5M2_V38.BIN（0x0380，optA-v2 Playback+半按快门，eep_fix=1，不动 05_program）、双插件稳定版（CineLike A2 + MP4 Lite 4K60），以及配套 optA-v2 救砖/还原底包 S5M2_R39.BIN（0x0390）。依安全红线不含展开 AES-5 轮密钥的 SD.DAT（本地保留于 work/release-v380-plugin/rescue-card/SD.DAT，可用 tools/sd_recovery/build_sddat.py 复现）；新版 optA-v3 (Playback+LVF) 救砖包尚未验证通过，暂不纳入发布。",
+      "extra_notes": "",
+      "stage_dir": "work/releases/v3.80-pure-l1-r1",
+      "staged_at": "2026-12-09T15:51:12Z",
+      "release_url": "https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-pure-l1-r1",
+      "published_at": "2026-12-09T15:51:21Z",
+      "assets": [
+        {
+          "name": "S5M2_V38.BIN",
+          "source_path": "work/release-v380-plugin/main-card/S5M2_V38.BIN",
+          "size": 179207168,
+          "crc32": "04c53f55",
+          "sha256": "44203dee0603dc036637827b7c1472a24ba55256f842732edefadc3423a42ca2",
+          "meta": {
+            "kind": "upd",
+            "size": 179207168,
+            "crc32": "04c53f55",
+            "sha256": "44203dee0603dc036637827b7c1472a24ba55256f842732edefadc3423a42ca2",
+            "fw_version": "0x0380",
+            "fw_version_pair": "0x0380/0x0380",
+            "loader1_h1": "331d79f0477562128386069cc6881a3ad84a6229a93db2bcc32fe02983a025a4",
+            "loader1_stub": "optA-v2 (Playback + 半按快门)",
+            "changed_partitions": [
+              "loader1#1",
+              "compress_pr#6",
+              "eep_fix#18"
+            ],
+            "boot_guard": "real-hardware-pass"
+          }
+        },
+        {
+          "name": "S5M2_R39.BIN",
+          "source_path": "work/release-v380-plugin/rescue-card/S5M2_R39.BIN",
+          "size": 179207168,
+          "crc32": "c6278868",
+          "sha256": "04859d3f67f20479d5c048ff9c9cd7b6d61b1a12a8791329e8ba1da854a51e99",
+          "meta": {
+            "kind": "upd",
+            "size": 179207168,
+            "crc32": "c6278868",
+            "sha256": "04859d3f67f20479d5c048ff9c9cd7b6d61b1a12a8791329e8ba1da854a51e99",
+            "fw_version": "0x0390",
+            "fw_version_pair": "0x0390/0x0390",
+            "loader1_h1": "331d79f0477562128386069cc6881a3ad84a6229a93db2bcc32fe02983a025a4",
+            "loader1_stub": "optA-v2 (Playback + 半按快门)",
+            "changed_partitions": [
+              "loader1#1",
+              "eep_fix#18"
+            ],
+            "boot_guard": "real-hardware-pass"
+          }
+        },
+        {
+          "name": "S5M2DK.LMD",
+          "source_path": "work/release-v380-plugin/main-card/LUMIX/S5M2DK.LMD",
+          "size": 9352,
+          "crc32": "a8e77a87",
+          "sha256": "76519f5c9721c0c7b524a2092034f4f7ea1c9a36f88f6caccdb7749195997d2d",
+          "meta": {
+            "kind": "lmod",
+            "size": 9352,
+            "crc32": "a8e77a87",
+            "sha256": "76519f5c9721c0c7b524a2092034f4f7ea1c9a36f88f6caccdb7749195997d2d",
+            "mod_name": "S5M2DK",
+            "abi_ver": 1,
+            "flags": "0x01",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x102a00000",
+            "entry_off": "0x0",
+            "code_size": 9288,
+            "bss_size": 49736,
+            "hdr_crc32": "90f39bc1"
+          }
+        },
+        {
+          "name": "CINEA2.LMD",
+          "source_path": "work/release-v380-plugin/main-card/LUMIX/MODS/CINEA2.LMD",
+          "size": 74988,
+          "crc32": "163a069c",
+          "sha256": "4efb27a5ea89e6401ddcd3b5f3ab46f7bf017bf178889cf6d68bfdd9e0afb89d",
+          "meta": {
+            "kind": "lmod",
+            "size": 74988,
+            "crc32": "163a069c",
+            "sha256": "4efb27a5ea89e6401ddcd3b5f3ab46f7bf017bf178889cf6d68bfdd9e0afb89d",
+            "mod_name": "CINEA2",
+            "abi_ver": 1,
+            "flags": "0x01",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x102ae0000",
+            "entry_off": "0x0",
+            "code_size": 74924,
+            "bss_size": 13580,
+            "hdr_crc32": "45750750"
+          }
+        },
+        {
+          "name": "LITE60.LMD",
+          "source_path": "work/release-v380-plugin/main-card/LUMIX/MODS/LITE60.LMD",
+          "size": 7016,
+          "crc32": "5237be22",
+          "sha256": "e89fb448512805f3e6ba7680d9fe351a52eadb2308713d1a527929a10ba5e67e",
+          "meta": {
+            "kind": "lmod",
+            "size": 7016,
+            "crc32": "5237be22",
+            "sha256": "e89fb448512805f3e6ba7680d9fe351a52eadb2308713d1a527929a10ba5e67e",
+            "mod_name": "LITE60",
+            "abi_ver": 1,
+            "flags": "0x01",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x102a60000",
+            "entry_off": "0x0",
+            "code_size": 6952,
+            "bss_size": 10510,
+            "hdr_crc32": "823115a4"
+          }
+        },
+        {
+          "name": "LIST.TXT",
+          "source_path": "work/release-v380-plugin/main-card/LUMIX/MODS/LIST.TXT",
+          "size": 22,
+          "crc32": "b7f0a3fd",
+          "sha256": "a4d7950a9ed48649bea44aa7ac93b217a181b30322dddf3da33eacc172bb7fbc",
+          "meta": {
+            "kind": "file",
+            "size": 22,
+            "crc32": "b7f0a3fd",
+            "sha256": "a4d7950a9ed48649bea44aa7ac93b217a181b30322dddf3da33eacc172bb7fbc"
+          }
+        },
+        {
+          "name": "LUMIX-plugins-v3.80-r1.zip",
+          "source_path": "bundle:v3.80-pure-l1-r1/LUMIX-plugins-v3.80-r1.zip",
+          "size": 53560,
+          "crc32": "a247fb10",
+          "sha256": "cc42019f3743e2a0ee32f1b5e58a4db102527c1d66dc45c127804ef67167ed93",
+          "meta": {
+            "kind": "zip",
+            "entries": [
+              "LUMIX/MODS/CINEA2.LMD",
+              "LUMIX/MODS/LIST.TXT",
+              "LUMIX/MODS/LITE60.LMD",
+              "LUMIX/S5M2DK.LMD"
+            ]
+          }
+        }
+      ],
+      "published_prerelease": false,
+      "published_draft": false
+    },
+    {
+      "tag": "v3.80-plugins-p12-rc1",
+      "title": "S5M2 SD 卡插件包 P1.2 Pre-release (ABI v5 + 暖关机自清理 + 动态 Hook)",
+      "status": "qemu_verified",
+      "category": "plugins",
+      "commit": "1b779eb",
+      "base_nand_tag": "v3.80-pure-l1-r1",
+      "summary": "纯 SD 卡插件热更新（无需重刷机身 NAND，沿用 v3.80-pure-l1-r1 纯 L1 底包）。S5M2DK.LMD 升级至 ABI v5：合入 P0.1 暖关机自动回退与清理（防重启污染 EEPROM）、P1.1 LMOD v2 零基址重定位、P3.1 SMU 托管堆与 P1.2 链式动态 Hook 引擎；LIST.TXT 仅启用 CINEA2.LMD 与 LITE60.LMD。已完成 QEMU 端到端全功能+暖关机回归，待上真机验收后转正式版。",
+      "extra_notes": "",
+      "stage_dir": "work/releases/v3.80-plugins-p12-rc1",
+      "staged_at": "2026-12-09T15:30:13Z",
+      "release_url": "https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p12-rc1",
+      "published_at": "2026-12-09T15:30:14Z",
+      "assets": [
+        {
+          "name": "S5M2DK.LMD",
+          "source_path": "work/p12-hook/bins/S5M2DK.LMD",
+          "size": 27480,
+          "crc32": "ae31b548",
+          "sha256": "b83e9624dc120b8f08e070f925170c5bbad0959bb49fdfed4825850fe07dcac8",
+          "meta": {
+            "kind": "lmod",
+            "size": 27480,
+            "crc32": "ae31b548",
+            "sha256": "b83e9624dc120b8f08e070f925170c5bbad0959bb49fdfed4825850fe07dcac8",
+            "mod_name": "S5M2DK",
+            "abi_ver": 1,
+            "flags": "0x01",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x102a00000",
+            "entry_off": "0x9bc",
+            "code_size": 27416,
+            "bss_size": 4764,
+            "hdr_crc32": "7784e6f9"
+          }
+        },
+        {
+          "name": "CINEA2.LMD",
+          "source_path": "work/p12-hook/bins/CINEA2.LMD",
+          "size": 75256,
+          "crc32": "e2544919",
+          "sha256": "eb1f08193453c1ba21890cc731316f05facc0abf7583e06370c1ee2bb674a84c",
+          "meta": {
+            "kind": "lmod",
+            "size": 75256,
+            "crc32": "e2544919",
+            "sha256": "eb1f08193453c1ba21890cc731316f05facc0abf7583e06370c1ee2bb674a84c",
+            "mod_name": "CINEA2",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 75192,
+            "bss_size": 13576,
+            "hdr_crc32": "56b3c5f1"
+          }
+        },
+        {
+          "name": "LITE60.LMD",
+          "source_path": "work/p12-hook/bins/LITE60.LMD",
+          "size": 7152,
+          "crc32": "2c96c5ba",
+          "sha256": "d7817954ad4a43350ffb29749a72f0678d98c16b1e4069ab3119894b83b7e49b",
+          "meta": {
+            "kind": "lmod",
+            "size": 7152,
+            "crc32": "2c96c5ba",
+            "sha256": "d7817954ad4a43350ffb29749a72f0678d98c16b1e4069ab3119894b83b7e49b",
+            "mod_name": "LITE60",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 7088,
+            "bss_size": 10510,
+            "hdr_crc32": "38dff01a"
+          }
+        },
+        {
+          "name": "LIST.TXT",
+          "source_path": "work/release-v380-plugin/main-card/LUMIX/MODS/LIST.TXT",
+          "size": 22,
+          "crc32": "b7f0a3fd",
+          "sha256": "a4d7950a9ed48649bea44aa7ac93b217a181b30322dddf3da33eacc172bb7fbc",
+          "meta": {
+            "kind": "file",
+            "size": 22,
+            "crc32": "b7f0a3fd",
+            "sha256": "a4d7950a9ed48649bea44aa7ac93b217a181b30322dddf3da33eacc172bb7fbc"
+          }
+        },
+        {
+          "name": "LUMIX-plugins-p12-rc1.zip",
+          "source_path": "bundle:v3.80-plugins-p12-rc1/LUMIX-plugins-p12-rc1.zip",
+          "size": 64702,
+          "crc32": "35fc8300",
+          "sha256": "d696f840fa1fdb59493c064cbaeb34297e772ac6444c4e57f3b882a5573f5756",
+          "meta": {
+            "kind": "zip",
+            "entries": [
+              "LUMIX/MODS/CINEA2.LMD",
+              "LUMIX/MODS/LIST.TXT",
+              "LUMIX/MODS/LITE60.LMD",
+              "LUMIX/S5M2DK.LMD"
+            ]
+          }
+        }
+      ],
+      "published_prerelease": true,
+      "published_draft": false
+    },
+    {
+      "tag": "unverified-optA-v3-lvf-20261209",
+      "title": "新版 loader1-optA-v3 (Playback + LVF) 救砖与底包系列（未验证）",
+      "status": "unverified",
+      "category": "rescue",
+      "commit": "1b779eb21857eec5eac0649a60c6f6125329cec1",
+      "base_nand_tag": null,
+      "summary": "新版救砖包尚未验证通过，仅本地登记留档，严禁推送为正式 Release",
+      "unverified_reason": "新版救砖包尚未验证通过，仅本地登记留档，严禁推送为正式 Release",
+      "stage_dir": null,
+      "staged_at": "2026-12-09T15:30:15Z",
+      "release_url": null,
+      "published_at": null,
+      "assets": [
+        {
+          "name": "S5M2_V380_optA_lvf_eep1.bin",
+          "source_path": "work/optA/S5M2_V380_optA_lvf_eep1.bin",
+          "size": 179207168,
+          "crc32": "0350448f",
+          "sha256": "b6fd5fe524a0cb6dae434907d5f1916bd858599142ab91aa9d76dcd7f8126425",
+          "meta": {
+            "kind": "upd",
+            "size": 179207168,
+            "crc32": "0350448f",
+            "sha256": "b6fd5fe524a0cb6dae434907d5f1916bd858599142ab91aa9d76dcd7f8126425",
+            "fw_version": "0x0380",
+            "fw_version_pair": "0x0380/0x0380",
+            "loader1_h1": "0a62902435f74a32a7c580cb19cca88f70843cf55ae17bb8c63753dfb4c4af1c",
+            "loader1_stub": "optA-v3 (Playback + LVF)",
+            "changed_partitions": [
+              "loader1#1",
+              "eep_fix#18"
+            ],
+            "boot_guard": "skipped"
+          }
+        },
+        {
+          "name": "S5M2_V3A0_optA_lvf_eep1.bin",
+          "source_path": "work/optA/S5M2_V3A0_optA_lvf_eep1.bin",
+          "size": 179207168,
+          "crc32": "dd471098",
+          "sha256": "1b19ab4d2a26310d43a9de846d23e26b62fe1b0f78a666bc95e8fe2dd7bc4d45",
+          "meta": {
+            "kind": "upd",
+            "size": 179207168,
+            "crc32": "dd471098",
+            "sha256": "1b19ab4d2a26310d43a9de846d23e26b62fe1b0f78a666bc95e8fe2dd7bc4d45",
+            "fw_version": "0x03a0",
+            "fw_version_pair": "0x03a0/0x03a0",
+            "loader1_h1": "0a62902435f74a32a7c580cb19cca88f70843cf55ae17bb8c63753dfb4c4af1c",
+            "loader1_stub": "optA-v3 (Playback + LVF)",
+            "changed_partitions": [
+              "loader1#1",
+              "eep_fix#18"
+            ],
+            "boot_guard": "skipped"
+          }
+        },
+        {
+          "name": "pkg-all-optA-lvf.bin",
+          "source_path": "work/optA/pkg-all-optA-lvf.bin",
+          "size": 179207168,
+          "crc32": "28dd1705",
+          "sha256": "c6fb48b105085fa0812c7550ead373a55879db1ef1631d41e183b0c4046c252e",
+          "meta": {
+            "kind": "upd",
+            "size": 179207168,
+            "crc32": "28dd1705",
+            "sha256": "c6fb48b105085fa0812c7550ead373a55879db1ef1631d41e183b0c4046c252e",
+            "fw_version": "0x0380",
+            "fw_version_pair": "0x0380/0x0380",
+            "loader1_h1": "0a62902435f74a32a7c580cb19cca88f70843cf55ae17bb8c63753dfb4c4af1c",
+            "loader1_stub": "optA-v3 (Playback + LVF)",
+            "changed_partitions": [
+              "loader1#1",
+              "program#5",
+              "compress_pr#6",
+              "postboot1_r#7",
+              "eep_fix#18",
+              "osdover#26",
+              "osddata#27"
+            ],
+            "boot_guard": "skipped"
+          }
+        }
+      ]
+    },
+    {
+      "tag": "v3.80-plugins-p12-r1",
+      "title": "S5M2 SD 卡插件包 P1.2 正式版 (ABI v6 + 受保护设置自动记忆与安全回退，真机已验证)",
+      "status": "hw_verified",
+      "category": "plugins",
+      "commit": "f9c9386",
+      "base_nand_tag": "v3.80-pure-l1-r1",
+      "summary": "纯 SD 卡插件热更新（无需重刷机身 NAND，沿用 v3.80-pure-l1-r1 纯 L1 底包）。S5M2DK.LMD（30,608 B, CRC32=0x0cdf8925）升级至 ABI v6（Guarded-Setting 标准）：通过 P1.2 运行期 Hook（LITE60 Hook 0x11CF78D60；CINEA2 Hook 0x11CFA85A0 + 0x11CFA2AE0）即时边沿同步自定义档位至 SD 卡 A/B KV，PRE_FLUSH 零 SD I/O 安全回退写回原厂默认，带卡冷启自动恢复（含无卡改选不覆盖护栏）。LIST.TXT 仅启用 CINEA2.LMD（76,728 B）与 LITE60.LMD（7,536 B）；已完成 76/76 Host 单测、QEMU 三阶段双启动回归及真机 S5M2 实测验收。",
+      "extra_notes": "",
+      "stage_dir": "work/releases/v3.80-plugins-p12-r1",
+      "staged_at": "2026-12-09T17:27:08Z",
+      "release_url": "https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p12-r1",
+      "published_at": "2026-12-09T17:27:08Z",
+      "assets": [
+        {
+          "name": "S5M2DK.LMD",
+          "source_path": "work/gset-std/prod-stage/S5M2DK.LMD",
+          "size": 30608,
+          "crc32": "0cdf8925",
+          "sha256": "70134ed5387e9dc8cf716690b0576fb8a2d3529b6fcd05c5be2d2f191bc731f7",
+          "meta": {
+            "kind": "lmod",
+            "size": 30608,
+            "crc32": "0cdf8925",
+            "sha256": "70134ed5387e9dc8cf716690b0576fb8a2d3529b6fcd05c5be2d2f191bc731f7",
+            "mod_name": "S5M2DK",
+            "abi_ver": 1,
+            "flags": "0x01",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x102a00000",
+            "entry_off": "0xc5c",
+            "code_size": 30544,
+            "bss_size": 4764,
+            "hdr_crc32": "906a7efc"
+          }
+        },
+        {
+          "name": "CINEA2.LMD",
+          "source_path": "work/gset-std/prod-stage/CINEA2.LMD",
+          "size": 76728,
+          "crc32": "2059c8fd",
+          "sha256": "271b4649eb8275aad0e3fba4bd5038f9da0076134fe26f16a47e5f824eb5f058",
+          "meta": {
+            "kind": "lmod",
+            "size": 76728,
+            "crc32": "2059c8fd",
+            "sha256": "271b4649eb8275aad0e3fba4bd5038f9da0076134fe26f16a47e5f824eb5f058",
+            "mod_name": "CINEA2",
+            "abi_ver": 1,
+            "flags": "0x01",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x102ae0000",
+            "entry_off": "0x0",
+            "code_size": 76664,
+            "bss_size": 13616,
+            "hdr_crc32": "35e38f6d"
+          }
+        },
+        {
+          "name": "LITE60.LMD",
+          "source_path": "work/gset-std/prod-stage/LITE60.LMD",
+          "size": 7536,
+          "crc32": "952d1fa4",
+          "sha256": "26c3b73752f5c6b712c5155a6469b831365be81b3cef4f372b06923f069a315b",
+          "meta": {
+            "kind": "lmod",
+            "size": 7536,
+            "crc32": "952d1fa4",
+            "sha256": "26c3b73752f5c6b712c5155a6469b831365be81b3cef4f372b06923f069a315b",
+            "mod_name": "LITE60",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 7472,
+            "bss_size": 10534,
+            "hdr_crc32": "a98b5713"
+          }
+        },
+        {
+          "name": "LIST.TXT",
+          "source_path": "work/gset-std/prod-stage/LIST.TXT",
+          "size": 22,
+          "crc32": "b7f0a3fd",
+          "sha256": "a4d7950a9ed48649bea44aa7ac93b217a181b30322dddf3da33eacc172bb7fbc",
+          "meta": {
+            "kind": "file",
+            "size": 22,
+            "crc32": "b7f0a3fd",
+            "sha256": "a4d7950a9ed48649bea44aa7ac93b217a181b30322dddf3da33eacc172bb7fbc"
+          }
+        },
+        {
+          "name": "LUMIX-plugins-p12-r1.zip",
+          "source_path": "bundle:v3.80-plugins-p12-r1/LUMIX-plugins-p12-r1.zip",
+          "size": 67509,
+          "crc32": "c81216b4",
+          "sha256": "ea1d09bb9d43e1748e0e2eae5c0562701cb48e8cc141ebd6be75a23e1bcf5c57",
+          "meta": {
+            "kind": "zip",
+            "entries": [
+              "LUMIX/MODS/CINEA2.LMD",
+              "LUMIX/MODS/LIST.TXT",
+              "LUMIX/MODS/LITE60.LMD",
+              "LUMIX/S5M2DK.LMD"
+            ]
+          }
+        }
+      ],
+      "published_prerelease": false,
+      "published_draft": false
+    },
+    {
+      "tag": "v3.80-plugins-p12-r2",
+      "title": "S5M2 SD 卡插件包 P1.2 正式版 r2 (修复 CineLike A2 Q 菜单图标与名称，真机已验证)",
+      "status": "hw_verified",
+      "category": "plugins",
+      "commit": "fbbd55b",
+      "base_nand_tag": "v3.80-pure-l1-r1",
+      "summary": "纯 SD 卡插件热更新（无需重刷机身 NAND，沿用 v3.80-pure-l1-r1 纯 L1 底包）。在 v3.80-plugins-p12-r1（Core ABI v6 受保护设置自动记忆与 PRE_FLUSH 零 SD I/O 回退）基础上，修复 CineLike A2 在照片/视频 Q 菜单中格调格子空白、副标题缺失及底部格调条图标缺失的问题：CINEA2.LMD（79,936 B，CRC32=0x55914408）重定位 12_postboot1（BASE12=0x120F96000）与 07_postboot1 共 6 张 UI 表并改写 8 处指针、基于原厂 Q_D2+Q_LAND 合成 33x18 OpenVG fmt=11 CNEA2 矢量图标（经空闲 RID 0x153D / GID 0x1555 与 5-GID 跳板接入）。S5M2DK.LMD（30,608 B）、LITE60.LMD（7,536 B）与 LIST.TXT 保持与 r1 一致；已完成 80/80 Host 单测、QEMU 三阶段（冷启 + Q 菜单回归 + 关机回滚 + 带卡/无卡双启动）验证及 S5M2 真机实测确认。",
+      "extra_notes": "",
+      "stage_dir": "work/releases/v3.80-plugins-p12-r2",
+      "staged_at": "2026-12-09T18:21:29Z",
+      "release_url": "https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p12-r2",
+      "published_at": "2026-12-09T18:21:36Z",
+      "assets": [
+        {
+          "name": "S5M2DK.LMD",
+          "source_path": "work/releases/v3.80-plugins-p12-r1/S5M2DK.LMD",
+          "size": 30608,
+          "crc32": "0cdf8925",
+          "sha256": "70134ed5387e9dc8cf716690b0576fb8a2d3529b6fcd05c5be2d2f191bc731f7",
+          "meta": {
+            "kind": "lmod",
+            "size": 30608,
+            "crc32": "0cdf8925",
+            "sha256": "70134ed5387e9dc8cf716690b0576fb8a2d3529b6fcd05c5be2d2f191bc731f7",
+            "mod_name": "S5M2DK",
+            "abi_ver": 1,
+            "flags": "0x01",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x102a00000",
+            "entry_off": "0xc5c",
+            "code_size": 30544,
+            "bss_size": 4764,
+            "hdr_crc32": "906a7efc"
+          }
+        },
+        {
+          "name": "CINEA2.LMD",
+          "source_path": "work/qmenu-fix/CINEA2.LMD",
+          "size": 79936,
+          "crc32": "55914408",
+          "sha256": "ced5962c1d8d5e6c63fa6929332dfa98fc55590534cf8474a497bda30bc77fc8",
+          "meta": {
+            "kind": "lmod",
+            "size": 79936,
+            "crc32": "55914408",
+            "sha256": "ced5962c1d8d5e6c63fa6929332dfa98fc55590534cf8474a497bda30bc77fc8",
+            "mod_name": "CINEA2",
+            "abi_ver": 1,
+            "flags": "0x01",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x102ae0000",
+            "entry_off": "0x0",
+            "code_size": 79872,
+            "bss_size": 21296,
+            "hdr_crc32": "d88930d4"
+          }
+        },
+        {
+          "name": "LITE60.LMD",
+          "source_path": "work/releases/v3.80-plugins-p12-r1/LITE60.LMD",
+          "size": 7536,
+          "crc32": "952d1fa4",
+          "sha256": "26c3b73752f5c6b712c5155a6469b831365be81b3cef4f372b06923f069a315b",
+          "meta": {
+            "kind": "lmod",
+            "size": 7536,
+            "crc32": "952d1fa4",
+            "sha256": "26c3b73752f5c6b712c5155a6469b831365be81b3cef4f372b06923f069a315b",
+            "mod_name": "LITE60",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 7472,
+            "bss_size": 10534,
+            "hdr_crc32": "a98b5713"
+          }
+        },
+        {
+          "name": "LIST.TXT",
+          "source_path": "work/releases/v3.80-plugins-p12-r1/LIST.TXT",
+          "size": 22,
+          "crc32": "b7f0a3fd",
+          "sha256": "a4d7950a9ed48649bea44aa7ac93b217a181b30322dddf3da33eacc172bb7fbc",
+          "meta": {
+            "kind": "file",
+            "size": 22,
+            "crc32": "b7f0a3fd",
+            "sha256": "a4d7950a9ed48649bea44aa7ac93b217a181b30322dddf3da33eacc172bb7fbc"
+          }
+        },
+        {
+          "name": "LUMIX-plugins-p12-r2.zip",
+          "source_path": "bundle:v3.80-plugins-p12-r2/LUMIX-plugins-p12-r2.zip",
+          "size": 69472,
+          "crc32": "aef9fa36",
+          "sha256": "9603695cc7f5c16ea7673cd6ab9a28520093fc125ae57d152dee5f7ae96b6d4c",
+          "meta": {
+            "kind": "zip",
+            "entries": [
+              "LUMIX/MODS/CINEA2.LMD",
+              "LUMIX/MODS/LIST.TXT",
+              "LUMIX/MODS/LITE60.LMD",
+              "LUMIX/S5M2DK.LMD"
+            ]
+          }
+        }
+      ],
+      "published_prerelease": false,
+      "published_draft": false
+    },
+    {
+      "tag": "v3.80-plugins-p13-r1",
+      "title": "S5M2 SD 卡插件包 P1.3 正式版 (ABI v8 零闪烁机内 OSD + 原生 Fn/我的菜单入口 + ISP Clean + ARRI LogC3，真机已验证)",
+      "status": "hw_verified",
+      "category": "plugins",
+      "commit": "da3bf1d",
+      "base_nand_tag": "v3.80-pure-l1-r1",
+      "summary": "纯 SD 卡插件热更新（无需重刷机身 NAND，沿用 v3.80-pure-l1-r1 纯 L1 底包）。S5M2DK.LMD（62,816 B，CRC32=0xad52c2d9）升级至 Core ABI v7/v8：新增服务注册与 --reloc 动态重定位、零闪烁主任务邮箱唤醒（0x000EE0FF）OpenVG/FDL 机内 OSD 框架、原生 Fn 快捷键（0x0130）与我的菜单（0x039B）双入口、0xFC 仅遮罩 GR0 图层投票、半按快门 S1 直返取景器及双缓冲关闭清理。配套全量 5 枚 LMOD v2 --reloc 插件：PS_MGR.LMD（照片格调单写者服务）、LITE60.LMD（MP4 Lite 4K 59.94p）、CINEA2.LMD（CineLike A2）、LOGC3.LMD（ARRI LogC3）与 ISPCLEAN.LMD（P2.5.1 ISP 降噪/锐化/30m 解除 30 站点可视化控制）。已完成单元测试、QEMU 冒烟与 S5M2 真机验收，零改动 Stage-1 L1 NAND，拔卡/关机自动回原厂。",
+      "extra_notes": "",
+      "stage_dir": "work/releases/v3.80-plugins-p13-r1",
+      "staged_at": "2026-12-11T11:38:01Z",
+      "release_url": "https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p13-r1",
+      "published_at": "2026-12-11T11:38:11Z",
+      "assets": [
+        {
+          "name": "S5M2DK.LMD",
+          "source_path": "work/plugin-osd-isp/bins/S5M2DK.LMD",
+          "size": 62816,
+          "crc32": "ad52c2d9",
+          "sha256": "f628a42d42a3b9aa5baa0636bf46a1002adbb9f02c135341c01fd0327c4c93e3",
+          "meta": {
+            "kind": "lmod",
+            "size": 62816,
+            "crc32": "ad52c2d9",
+            "sha256": "f628a42d42a3b9aa5baa0636bf46a1002adbb9f02c135341c01fd0327c4c93e3",
+            "mod_name": "S5M2DK",
+            "abi_ver": 1,
+            "flags": "0x01",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x102a00000",
+            "entry_off": "0x1180",
+            "code_size": 62752,
+            "bss_size": 4764,
+            "hdr_crc32": "4ee0fa55"
+          }
+        },
+        {
+          "name": "PS_MGR.LMD",
+          "source_path": "work/plugin-osd-isp/bins/PS_MGR.LMD",
+          "size": 22176,
+          "crc32": "d02dda8d",
+          "sha256": "2f04c7a709a7ea0758055441129c6701f428b8179e7d9f7f31294fc648f98b3b",
+          "meta": {
+            "kind": "lmod",
+            "size": 22176,
+            "crc32": "d02dda8d",
+            "sha256": "2f04c7a709a7ea0758055441129c6701f428b8179e7d9f7f31294fc648f98b3b",
+            "mod_name": "PS_MGR",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 21984,
+            "bss_size": 87384,
+            "hdr_crc32": "1a39a2b5"
+          }
+        },
+        {
+          "name": "LITE60.LMD",
+          "source_path": "work/plugin-osd-isp/bins/LITE60.LMD",
+          "size": 7536,
+          "crc32": "952d1fa4",
+          "sha256": "26c3b73752f5c6b712c5155a6469b831365be81b3cef4f372b06923f069a315b",
+          "meta": {
+            "kind": "lmod",
+            "size": 7536,
+            "crc32": "952d1fa4",
+            "sha256": "26c3b73752f5c6b712c5155a6469b831365be81b3cef4f372b06923f069a315b",
+            "mod_name": "LITE60",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 7472,
+            "bss_size": 10534,
+            "hdr_crc32": "a98b5713"
+          }
+        },
+        {
+          "name": "CINEA2.LMD",
+          "source_path": "work/plugin-osd-isp/bins/CINEA2.LMD",
+          "size": 65284,
+          "crc32": "c723f29b",
+          "sha256": "5737ed4677c4defd18aa7330aa1f08d8d8a6a1fb82ad6c57606a1d31efdf26e2",
+          "meta": {
+            "kind": "lmod",
+            "size": 65284,
+            "crc32": "c723f29b",
+            "sha256": "5737ed4677c4defd18aa7330aa1f08d8d8a6a1fb82ad6c57606a1d31efdf26e2",
+            "mod_name": "CINEA2",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 65168,
+            "bss_size": 0,
+            "hdr_crc32": "73b959ba"
+          }
+        },
+        {
+          "name": "LOGC3.LMD",
+          "source_path": "work/plugin-osd-isp/bins/LOGC3.LMD",
+          "size": 65100,
+          "crc32": "5536d631",
+          "sha256": "f0eaff2ae7d72fa154f77d31743aaa528ebdc104ab5320ceacbba0f6e82b2ce2",
+          "meta": {
+            "kind": "lmod",
+            "size": 65100,
+            "crc32": "5536d631",
+            "sha256": "f0eaff2ae7d72fa154f77d31743aaa528ebdc104ab5320ceacbba0f6e82b2ce2",
+            "mod_name": "LOGC3",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 65000,
+            "bss_size": 0,
+            "hdr_crc32": "222888fd"
+          }
+        },
+        {
+          "name": "ISPCLEAN.LMD",
+          "source_path": "work/plugin-osd-isp/bins/ISPCLEAN.LMD",
+          "size": 11424,
+          "crc32": "7a616874",
+          "sha256": "8527dd0c83e21e773530dbec49c861707372c3d0db0c180544331a6aa1a7a3dc",
+          "meta": {
+            "kind": "lmod",
+            "size": 11424,
+            "crc32": "7a616874",
+            "sha256": "8527dd0c83e21e773530dbec49c861707372c3d0db0c180544331a6aa1a7a3dc",
+            "mod_name": "ISPCLEAN",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 10976,
+            "bss_size": 220,
+            "hdr_crc32": "67a60982"
+          }
+        },
+        {
+          "name": "LIST.TXT",
+          "source_path": "work/plugin-osd-isp/bins/LIST.TXT",
+          "size": 56,
+          "crc32": "a1584583",
+          "sha256": "d9c3ef981136a36673c5aa5c4ce841437311bed1019948445f4cae8ca4fb7ef6",
+          "meta": {
+            "kind": "file",
+            "size": 56,
+            "crc32": "a1584583",
+            "sha256": "d9c3ef981136a36673c5aa5c4ce841437311bed1019948445f4cae8ca4fb7ef6"
+          }
+        },
+        {
+          "name": "LUMIX-plugins-p13-r1.zip",
+          "source_path": "bundle:v3.80-plugins-p13-r1/LUMIX-plugins-p13-r1.zip",
+          "size": 133686,
+          "crc32": "47a80723",
+          "sha256": "dae2fb8592851e57651035ab5a077e6bd054932eef0d2d2ccb821ac22e8d6dcc",
+          "meta": {
+            "kind": "zip",
+            "entries": [
+              "LUMIX/MODS/CINEA2.LMD",
+              "LUMIX/MODS/ISPCLEAN.LMD",
+              "LUMIX/MODS/LIST.TXT",
+              "LUMIX/MODS/LITE60.LMD",
+              "LUMIX/MODS/LOGC3.LMD",
+              "LUMIX/MODS/PS_MGR.LMD",
+              "LUMIX/S5M2DK.LMD"
+            ]
+          }
+        }
+      ],
+      "published_prerelease": false,
+      "published_draft": false
+    },
+    {
+      "tag": "v3.80-plugins-p13-r2",
+      "title": "Lumen — S5M2 SD 卡插件包 P1.3-r2 正式版 (极简全屏两栏 OSD + Mods 管理 + 真机已验证)",
+      "status": "hw_verified",
+      "category": "plugins",
+      "commit": "edac9d6",
+      "base_nand_tag": "v3.80-pure-l1-r1",
+      "summary": "正式命名为 Lumen 的纯 SD 卡插件热更新（无需重刷机身 NAND，沿用 v3.80-pure-l1-r1 纯 L1 底包）。S5M2DK.LMD（65,496 B，整文件 CRC32=0x28aca01b，LMOD CRC32=0xcffcd093）包含三项升级：(1) 全屏 960×640 极简两栏 OSD 重构，移除顶部标题栏与底部说明/按键栏，引入 V3.7 原生 FDL 实测字宽表（UI_FDL_EM=78）实现精确右对齐与中英文防重叠；(2) 新增 Mods 目录页，读取并即时写回 \\LUMIX\\MODS\\LIST.TXT（# 注释/取消注释 + 非截断安全填充）实现单插件启停持久化，严格锁定 Lumen 核心框架与 PS_MGR 照片格调服务不可关闭；(3) 原厂 Fn 按钮设置（0x0130）、我的菜单（0x039B）及内置页全面统一命名为 Lumen。配套全量 5 枚 LMOD v2 --reloc 插件（PS_MGR、LITE60、CINEA2、LOGC3、ISPCLEAN）。已完成 39 项单元测试、QEMU 中英文/双启动启停实测与 S5M2 真机验收，拔卡/关机自动回原厂。",
+      "extra_notes": "",
+      "stage_dir": "work/releases/v3.80-plugins-p13-r2",
+      "staged_at": "2026-12-11T12:58:31Z",
+      "release_url": "https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p13-r2",
+      "published_at": "2026-12-11T12:58:40Z",
+      "assets": [
+        {
+          "name": "S5M2DK.LMD",
+          "source_path": "work/plugin-osd-isp/bins/S5M2DK.LMD",
+          "size": 65496,
+          "crc32": "28aca01b",
+          "sha256": "959cdd53aa4069141b335a7c89499100dd413b76f74d01aebe54f64bf189cde7",
+          "meta": {
+            "kind": "lmod",
+            "size": 65496,
+            "crc32": "28aca01b",
+            "sha256": "959cdd53aa4069141b335a7c89499100dd413b76f74d01aebe54f64bf189cde7",
+            "mod_name": "S5M2DK",
+            "abi_ver": 1,
+            "flags": "0x01",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x102a00000",
+            "entry_off": "0x1180",
+            "code_size": 65432,
+            "bss_size": 4784,
+            "hdr_crc32": "cffcd093"
+          }
+        },
+        {
+          "name": "PS_MGR.LMD",
+          "source_path": "work/plugin-osd-isp/bins/PS_MGR.LMD",
+          "size": 22176,
+          "crc32": "d02dda8d",
+          "sha256": "2f04c7a709a7ea0758055441129c6701f428b8179e7d9f7f31294fc648f98b3b",
+          "meta": {
+            "kind": "lmod",
+            "size": 22176,
+            "crc32": "d02dda8d",
+            "sha256": "2f04c7a709a7ea0758055441129c6701f428b8179e7d9f7f31294fc648f98b3b",
+            "mod_name": "PS_MGR",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 21984,
+            "bss_size": 87384,
+            "hdr_crc32": "1a39a2b5"
+          }
+        },
+        {
+          "name": "LITE60.LMD",
+          "source_path": "work/plugin-osd-isp/bins/LITE60.LMD",
+          "size": 7536,
+          "crc32": "952d1fa4",
+          "sha256": "26c3b73752f5c6b712c5155a6469b831365be81b3cef4f372b06923f069a315b",
+          "meta": {
+            "kind": "lmod",
+            "size": 7536,
+            "crc32": "952d1fa4",
+            "sha256": "26c3b73752f5c6b712c5155a6469b831365be81b3cef4f372b06923f069a315b",
+            "mod_name": "LITE60",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 7472,
+            "bss_size": 10534,
+            "hdr_crc32": "a98b5713"
+          }
+        },
+        {
+          "name": "CINEA2.LMD",
+          "source_path": "work/plugin-osd-isp/bins/CINEA2.LMD",
+          "size": 65284,
+          "crc32": "c723f29b",
+          "sha256": "5737ed4677c4defd18aa7330aa1f08d8d8a6a1fb82ad6c57606a1d31efdf26e2",
+          "meta": {
+            "kind": "lmod",
+            "size": 65284,
+            "crc32": "c723f29b",
+            "sha256": "5737ed4677c4defd18aa7330aa1f08d8d8a6a1fb82ad6c57606a1d31efdf26e2",
+            "mod_name": "CINEA2",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 65168,
+            "bss_size": 0,
+            "hdr_crc32": "73b959ba"
+          }
+        },
+        {
+          "name": "LOGC3.LMD",
+          "source_path": "work/plugin-osd-isp/bins/LOGC3.LMD",
+          "size": 65100,
+          "crc32": "5536d631",
+          "sha256": "f0eaff2ae7d72fa154f77d31743aaa528ebdc104ab5320ceacbba0f6e82b2ce2",
+          "meta": {
+            "kind": "lmod",
+            "size": 65100,
+            "crc32": "5536d631",
+            "sha256": "f0eaff2ae7d72fa154f77d31743aaa528ebdc104ab5320ceacbba0f6e82b2ce2",
+            "mod_name": "LOGC3",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 65000,
+            "bss_size": 0,
+            "hdr_crc32": "222888fd"
+          }
+        },
+        {
+          "name": "ISPCLEAN.LMD",
+          "source_path": "work/plugin-osd-isp/bins/ISPCLEAN.LMD",
+          "size": 11424,
+          "crc32": "7a616874",
+          "sha256": "8527dd0c83e21e773530dbec49c861707372c3d0db0c180544331a6aa1a7a3dc",
+          "meta": {
+            "kind": "lmod",
+            "size": 11424,
+            "crc32": "7a616874",
+            "sha256": "8527dd0c83e21e773530dbec49c861707372c3d0db0c180544331a6aa1a7a3dc",
+            "mod_name": "ISPCLEAN",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 10976,
+            "bss_size": 220,
+            "hdr_crc32": "67a60982"
+          }
+        },
+        {
+          "name": "LIST.TXT",
+          "source_path": "work/plugin-osd-isp/bins/LIST.TXT",
+          "size": 56,
+          "crc32": "a1584583",
+          "sha256": "d9c3ef981136a36673c5aa5c4ce841437311bed1019948445f4cae8ca4fb7ef6",
+          "meta": {
+            "kind": "file",
+            "size": 56,
+            "crc32": "a1584583",
+            "sha256": "d9c3ef981136a36673c5aa5c4ce841437311bed1019948445f4cae8ca4fb7ef6"
+          }
+        },
+        {
+          "name": "LUMIX-lumen-p13-r2.zip",
+          "source_path": "bundle:v3.80-plugins-p13-r2/LUMIX-lumen-p13-r2.zip",
+          "size": 136196,
+          "crc32": "cf5349f7",
+          "sha256": "30e5d24f760f29f1a23669d4c76a5a9aa0d67233139b2ce0046600f4b03c1587",
+          "meta": {
+            "kind": "zip",
+            "entries": [
+              "LUMIX/MODS/CINEA2.LMD",
+              "LUMIX/MODS/ISPCLEAN.LMD",
+              "LUMIX/MODS/LIST.TXT",
+              "LUMIX/MODS/LITE60.LMD",
+              "LUMIX/MODS/LOGC3.LMD",
+              "LUMIX/MODS/PS_MGR.LMD",
+              "LUMIX/S5M2DK.LMD"
+            ]
+          }
+        }
+      ],
+      "published_prerelease": false,
+      "published_draft": false
+    },
+    {
+      "tag": "v3.80-plugins-p13-r3",
+      "title": "Lumen — S5M2 SD 卡插件包 P1.3-r3 正式版 (A2/LogC3 深度 ISP 修复 + Path B 独立缓存键 + 真机已验证)",
+      "status": "hw_verified",
+      "category": "plugins",
+      "commit": "981b55c",
+      "base_nand_tag": "v3.80-pure-l1-r1",
+      "summary": "纯 SD 卡插件热更新（无需重刷机身 NAND，沿用 v3.80-pure-l1-r1 纯 L1 底包）。主入口 L2 Core 为 LUMEN.LMD（66,640 B，ABI v8 极简两栏 OSD + Mods 管理），升级照片格调单写者服务与两枚色彩插件至 P1.3-r3（详见 docs/148）：(1) Path B 3D LUT 独立缓存键（A2=0x10013，LogC3=0x10014，消除与原厂 0x1F4A430 的 0x1000C 撞键），并将 06+0x8104E4 与 06+0x80DF00 完全解耦；(2) 修复 LogC3 第一 ISP Builder 06+0x984708 丢失活跃 w2，并补齐 4 处 3DNR/CNR/B2B +0x80 有符号插值偏移（0x7E13D0/0x7E4D44/0x7EBEB4/0x7FB540，判定 S5 +0xB == 0x1F）；(3) 补全 CineLike A2 专属 S1 0x424 色彩记录（06+0x1E9330C）、消除四档 tone case 硬编码 color_idx=0x10、开启 Path B 3D LUT（0x10013）、Full-Range mode=2 + 黑电平 16、+1.0 EV（0x100）曝光余量及 06+0x7FC0A4 17 半字 B2B 标定；(4) 修复 06+0x984060 掩码覆盖 0x1D/0x1F（严格保 x4）及 PS_MGR v2 子插件热重载指针/补丁重绑定。配套 LITE60.LMD 与 ISPCLEAN.LMD。已完成 89/89 Host 单测、4 组 QEMU 正/反序回归与 S5M2 真机验收，拔卡/关机自动回原厂。",
+      "extra_notes": "",
+      "stage_dir": "work/releases/v3.80-plugins-p13-r3",
+      "staged_at": "2026-12-11T18:28:16Z",
+      "release_url": "https://git.ironz.cn:8443/fyved24/lumix-firmware-research/releases/tag/v3.80-plugins-p13-r3",
+      "published_at": "2026-12-11T18:28:33Z",
+      "assets": [
+        {
+          "name": "LUMEN.LMD",
+          "source_path": "work/plugin-osd-isp/bins/LUMEN.LMD",
+          "size": 66640,
+          "crc32": "497a7ead",
+          "sha256": "4f8cee74e06f939a7114cc6183b03b23ab6255172c23bfe9b614ef788e89db5a",
+          "meta": {
+            "kind": "lmod",
+            "size": 66640,
+            "crc32": "497a7ead",
+            "sha256": "4f8cee74e06f939a7114cc6183b03b23ab6255172c23bfe9b614ef788e89db5a",
+            "mod_name": "LUMEN",
+            "abi_ver": 1,
+            "flags": "0x01",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x102a00000",
+            "entry_off": "0x1180",
+            "code_size": 66576,
+            "bss_size": 4784,
+            "hdr_crc32": "fa1f9dcd"
+          }
+        },
+        {
+          "name": "PS_MGR.LMD",
+          "source_path": "work/plugin-psmgr/PS_MGR.LMD",
+          "size": 26476,
+          "crc32": "5dc7f4ea",
+          "sha256": "787d0842e2faf6c76ef08bfdd8480646d4151f4ea0c159e1a514aead5318b4ae",
+          "meta": {
+            "kind": "lmod",
+            "size": 26476,
+            "crc32": "5dc7f4ea",
+            "sha256": "787d0842e2faf6c76ef08bfdd8480646d4151f4ea0c159e1a514aead5318b4ae",
+            "mod_name": "PS_MGR",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 26280,
+            "bss_size": 87888,
+            "hdr_crc32": "35d82632"
+          }
+        },
+        {
+          "name": "LITE60.LMD",
+          "source_path": "work/plugin-osd-isp/bins/LITE60.LMD",
+          "size": 7536,
+          "crc32": "952d1fa4",
+          "sha256": "26c3b73752f5c6b712c5155a6469b831365be81b3cef4f372b06923f069a315b",
+          "meta": {
+            "kind": "lmod",
+            "size": 7536,
+            "crc32": "952d1fa4",
+            "sha256": "26c3b73752f5c6b712c5155a6469b831365be81b3cef4f372b06923f069a315b",
+            "mod_name": "LITE60",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 7472,
+            "bss_size": 10534,
+            "hdr_crc32": "a98b5713"
+          }
+        },
+        {
+          "name": "CINEA2.LMD",
+          "source_path": "work/plugin-psmgr/CINEA2.LMD",
+          "size": 66544,
+          "crc32": "839601c2",
+          "sha256": "b68c39079366fd281dc6972154d49d532ed71f468ed8586b3cda4e0efc2bc1b6",
+          "meta": {
+            "kind": "lmod",
+            "size": 66544,
+            "crc32": "839601c2",
+            "sha256": "b68c39079366fd281dc6972154d49d532ed71f468ed8586b3cda4e0efc2bc1b6",
+            "mod_name": "CINEA2",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 66424,
+            "bss_size": 12,
+            "hdr_crc32": "696ead57"
+          }
+        },
+        {
+          "name": "LOGC3.LMD",
+          "source_path": "work/plugin-psmgr/LOGC3.LMD",
+          "size": 65300,
+          "crc32": "270ba11b",
+          "sha256": "3c1bf58bd9a1a9411d2813768d30126089a26add0c32d746d216f33c5202f12d",
+          "meta": {
+            "kind": "lmod",
+            "size": 65300,
+            "crc32": "270ba11b",
+            "sha256": "3c1bf58bd9a1a9411d2813768d30126089a26add0c32d746d216f33c5202f12d",
+            "mod_name": "LOGC3",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 65200,
+            "bss_size": 12,
+            "hdr_crc32": "0c5ced31"
+          }
+        },
+        {
+          "name": "ISPCLEAN.LMD",
+          "source_path": "work/plugin-osd-isp/bins/ISPCLEAN.LMD",
+          "size": 11424,
+          "crc32": "7a616874",
+          "sha256": "8527dd0c83e21e773530dbec49c861707372c3d0db0c180544331a6aa1a7a3dc",
+          "meta": {
+            "kind": "lmod",
+            "size": 11424,
+            "crc32": "7a616874",
+            "sha256": "8527dd0c83e21e773530dbec49c861707372c3d0db0c180544331a6aa1a7a3dc",
+            "mod_name": "ISPCLEAN",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 10976,
+            "bss_size": 220,
+            "hdr_crc32": "67a60982"
+          }
+        },
+        {
+          "name": "LIST.TXT",
+          "source_path": "work/plugin-osd-isp/bins/LIST.TXT",
+          "size": 56,
+          "crc32": "a1584583",
+          "sha256": "d9c3ef981136a36673c5aa5c4ce841437311bed1019948445f4cae8ca4fb7ef6",
+          "meta": {
+            "kind": "file",
+            "size": 56,
+            "crc32": "a1584583",
+            "sha256": "d9c3ef981136a36673c5aa5c4ce841437311bed1019948445f4cae8ca4fb7ef6"
+          }
+        },
+        {
+          "name": "LUMIX-lumen-p13-r3.zip",
+          "source_path": "bundle:v3.80-plugins-p13-r3/LUMIX-lumen-p13-r3.zip",
+          "size": 140397,
+          "crc32": "c7118e8d",
+          "sha256": "cbed3d6bb5302f846e5c6657ac70940cd9a842594a0a810be921d189e15530a9",
+          "meta": {
+            "kind": "zip",
+            "entries": [
+              "LUMIX/LUMEN.LMD",
+              "LUMIX/MODS/CINEA2.LMD",
+              "LUMIX/MODS/ISPCLEAN.LMD",
+              "LUMIX/MODS/LIST.TXT",
+              "LUMIX/MODS/LITE60.LMD",
+              "LUMIX/MODS/LOGC3.LMD",
+              "LUMIX/MODS/PS_MGR.LMD"
+            ]
+          }
+        }
+      ],
+      "published_prerelease": false,
+      "published_draft": false
+    }
+  ]
+}

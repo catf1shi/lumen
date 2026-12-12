@@ -1,0 +1,23 @@
+{
+  "name": "s5m2-example-placeholder",
+  "_comment": "结构示例：地址与数值均为占位，不是真实补丁。真实 spec 由 docs/100 P0 产出。",
+  "entries": [
+    {
+      "name": "rec_time_getter",
+      "pa": "0x4_1CA36000",
+      "orig": "0x4628",
+      "want": "0x2000",
+      "anchors": [
+        {"pa": "0x4_1CA35FFC", "value": "0x460D"},
+        {"pa": "0x4_1CA36004", "value": "0xE8BD"}
+      ]
+    },
+    {
+      "name": "whitelist_pointer_lo",
+      "pa": "0x4_1CA36010",
+      "orig": "0x5E30",
+      "want": "0xD440",
+      "anchors": [{"pa": "0x4_1CA3600E", "value": "0x06F1"}]
+    }
+  ]
+}

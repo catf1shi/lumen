@@ -1,0 +1,51 @@
+# 本仓库开源边界：严禁提交任何密钥、官方固件、解密产物、机身转储或临时构建产物
+
+# 固件与二进制产物（大小写全覆盖，兼容 Linux 与 macOS）
+*.bin
+*.BIN
+*.upd
+*.UPD
+*.pbin
+*.lxdp
+*.bin.state
+*.dylib
+*.so
+*.o
+*.elf
+*.LMD
+*.lmd
+
+# EEPROM 导出与密钥/凭据（大小写全覆盖）
+*.TXT
+*.txt
+!requirements.txt
+!docs/**/*.txt
+!docs/**/*.TXT
+.env
+*.key
+*.pem
+secrets/
+
+# 临时文件与系统垃圾
+*.tmp
+.DS_Store
+Thumbs.db
+dump/
+
+# Python 缓存
+__pycache__/
+*.pyc
+.venv*/
+
+# 本地研究资产（保留在本地继续研究，绝不入库）
+work/
+vendor/local/
+
+firmware/*
+!firmware/README.md
+
+research/keys/*
+!research/keys/README.md
+
+research/artifacts/*
+!research/artifacts/README.md

@@ -1,0 +1,6 @@
+OSD active: [0, 572, 65535, 0, 0, 0, 0, 0]
+=== Boot-Time Auto-Restore / Fallback Check ===
+  [shot] 00-boot-photo-liveview.png (osd=[0, 131072, 4097, 0])
+  [shot] 01-boot-video-liveview.png (osd=[0, 131072, 4097, 0])
+  [AUTO-RESTORE] eep_qid=0x01f8 live_qid=0x01f8 eep_ps=(0x00,0x00) live_ps=0x00 ext6=(0, 0, 0, 0)
+AUTO-RESTORE / STOCK FALLBACK CHECK PASSED!

@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>相机全屏菜单设计说明</title>
+  <style>
+    :root { color-scheme: light; background: #f7f6f2; color: #25241f; font: 16px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    h1, h2, h3, p, figure { margin: 0; }
+    a { color: inherit; text-underline-offset: 4px; }
+    :focus-visible { outline: 2px solid #92551f; outline-offset: 3px; }
+    .skip { position: absolute; z-index: 3; left: 12px; top: 12px; background: #fff; padding: 8px 12px; }
+    .skip:not(:focus) { clip-path: inset(50%); }
+    .layout { max-width: 1190px; margin: 0 auto; display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); padding: 60px 34px 84px; }
+    .contents { position: sticky; align-self: start; top: 28px; padding-block: 10px; }
+    .contents h2 { color: #656059; font-size: 13px; font-weight: 600; margin: 0 0 10px 12px; }
+    .contents ol { list-style: none; padding: 0; margin: 0; border-inline-start: 1px solid #d9d5cd; }
+    .contents a { display: block; font-size: 14px; min-height: 38px; padding: 7px 12px; border-radius: 3px; text-decoration: none; }
+    .contents a:hover { color: #623d24; background: #eeebe3; text-decoration: underline; }
+    main { min-width: 0; }
+    header.lead { padding-bottom: 30px; }
+    h1 { font-size: clamp(31px, 4.8vw, 54px); line-height: 1.12; font-weight: 650; letter-spacing: -.052em; text-wrap: balance; }
+    h1 span { display: inline-block; white-space: nowrap; }
+    .lead p { color: #4f4a42; max-width: 37em; margin-top: 16px; }
+    .doc-section { scroll-margin-top: 28px; border-top: 1px solid #d9d5cd; padding-block: 28px 37px; }
+    .doc-section > h2, .prototype-toolbar h2 { font-size: clamp(22px, 3vw, 28px); line-height: 1.25; font-weight: 650; letter-spacing: -.035em; }
+    .doc-section > p { margin-top: 11px; max-width: 46em; }
+    .doc-section h3 { margin-top: 20px; font-size: 17px; font-weight: 650; }
+    .doc-section h3 + p { margin-top: 5px; }
+    .doc-section ul { margin: 11px 0 0; padding-inline-start: 1.35em; }
+    .doc-section li + li { margin-top: 7px; }
+    .table-wrap { margin-top: 15px; }
+    .table-wrap + .table-wrap { margin-top: 23px; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; line-height: 1.52; }
+    th, td { padding: 10px 11px; border-bottom: 1px solid #dedbd4; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    tbody th { font-weight: 600; }
+    thead th { background: #edeae2; color: #302c25; font-weight: 650; }
+    td { color: #423d36; }
+    .number, .tone { font-variant-numeric: tabular-nums; }
+    .tone { font-family: ui-monospace, Menlo, monospace; font-size: .96em; }
+    .group-names { width: 15%; }
+    .option-names { width: 21%; }
+    .option-defaults { width: 18%; }
+    .comparison-key { width: 27%; }
+    .comparison-middle { width: 28%; }
+    .interaction-key { width: 22%; }
+    .interaction-touch { width: 33%; }
+    .check-key { width: 23%; }
+    .token-key { width: 30%; }
+    .token-values { width: 28%; }
+    .prototype-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 13px; }
+    .prototype-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+    .prototype-toolbar button { min-height: 42px; padding: 7px 11px; border: 1px solid #c9c2b4; border-radius: 4px; color: #302a22; background: transparent; font: inherit; font-size: 13px; white-space: nowrap; }
+    .prototype-toolbar button:hover { background: #eae5d9; }
+    .prototype-hint { margin-top: 12px; color: #4f4a42; font-size: 14px; }
+    .prototype-shell #camera-outline-menu .outline-screen { width: 100%; }
+    #prototype-fullscreen { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; margin: 0; border: 0; background: #000; }
+    #prototype-fullscreen::backdrop { background: #000; }
+    #prototype-fullscreen .prototype-shell { width: 100%; height: 100%; display: flex; flex-direction: column; padding: min(2.7vw, 28px); }
+    #prototype-fullscreen .prototype-toolbar { color: #f6f6f2; }
+    #prototype-fullscreen .prototype-toolbar button { color: #f6f6f2; border-color: #666; }
+    #prototype-fullscreen .prototype-toolbar button:hover { background: #202427; }
+    #prototype-fullscreen #camera-outline-menu { flex: 1; min-height: 0; overflow: auto; }
+    #prototype-fullscreen #camera-outline-menu .outline-screen { min-height: 100%; border-radius: 0; }
+    #prototype-fullscreen .prototype-hint { display: none; }
+    @media (max-width: 760px) {
+      .layout { display: block; padding: 27px 17px 46px; }
+      .contents { position: static; padding: 0 0 25px; }
+      .contents h2 { margin-left: 0; }
+      .contents ol { display: flex; flex-wrap: wrap; gap: 0 12px; border: 0; }
+      .contents a { padding-inline: 0; }
+      .lead { padding-bottom: 21px; }
+      td, th { padding: 8px 6px; }
+    }
+    @media print {
+      :root { background: #fff; }
+      .layout { display: block; max-width: none; padding: 0; }
+      .contents, .skip, .prototype-toolbar button { display: none; }
+      .doc-section { padding-block: 16px 26px; }
+      .prototype-shell { break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      tr { break-inside: avoid; }
+      thead { display: table-header-group; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#prototype">跳至交互原型</a>
+  <div class="layout">
+    <nav class="contents" aria-label="设计说明目录">
+      <h2>目录</h2>
+      <ol>
+        <li><a href="#prototype">交互原型</a></li>
+        <li><a href="#structure">界面结构</a></li>
+        <li><a href="#settings">设置项与取值</a></li>
+        <li><a href="#interaction">操作与选中状态</a></li>
+        <li><a href="#visual">视觉与尺寸</a></li>
+        <li><a href="#acceptance">设备对接与验收</a></li>
+      </ol>
+    </nav>
+    <main>
+      <header class="lead">
+        <h1><span>相机全屏菜单</span><wbr><span>设计说明</span></h1>
+        <p>全屏设置采用固定的左侧一级分类与右侧二级列表。左栏只显示图标和分类名，右栏让用户直接看见当前值，并在原位完成修改。</p>
+      </header>
+
+      <section id="prototype" class="doc-section" aria-labelledby="prototype-title">
+        <div id="prototype-display" class="prototype-shell">
+          <div class="prototype-toolbar">
+            <h2 id="prototype-title">交互原型</h2>
+            <div class="prototype-actions">
+              <button type="button" id="try-slider">试用滑杆</button>
+              <button type="button" id="fullscreen-toggle" hidden>全屏查看</button>
+            </div>
+          </div>
+          <!-- Embedded Lucide icons
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<div id="camera-outline-menu" aria-label="相机全屏设置原型">
+  <div class="outline-screen" data-screen="menu">
+    <header class="outline-header"><h2>相机设置</h2></header>
+    <div class="outline-layout">
+      <nav class="outline-nav" aria-label="一级分类">
+        <button type="button" class="outline-tile" data-category="capture" aria-controls="outline-settings">
+          <svg style="width:var(--icon-size);height:var(--icon-size)" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-camera"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"></path><circle cx="12" cy="13" r="3"></circle></svg><span class="tile-name">拍摄</span><span class="outline-arrow" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="outline-tile" data-category="quality" aria-controls="outline-settings" aria-current="true">
+          <svg style="width:var(--icon-size);height:var(--icon-size)" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-aperture"><circle cx="12" cy="12" r="10"></circle><path d="m14.31 8 5.74 9.94"></path><path d="M9.69 8h11.48"></path><path d="m7.38 12 5.74-9.94"></path><path d="M9.69 16 3.95 6.06"></path><path d="M14.31 16H2.83"></path><path d="m16.62 12-5.74 9.94"></path></svg><span class="tile-name">画质</span><span class="outline-arrow" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="outline-tile" data-category="display" aria-controls="outline-settings">
+          <svg style="width:var(--icon-size);height:var(--icon-size)" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-monitor"><rect width="20" height="14" x="2" y="3" rx="2"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line></svg><span class="tile-name">显示</span><span class="outline-arrow" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="outline-tile" data-category="system" aria-controls="outline-settings">
+          <svg style="width:var(--icon-size);height:var(--icon-size)" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-settings-2"><path d="M14 17H5"></path><path d="M19 7h-9"></path><circle cx="17" cy="17" r="3"></circle><circle cx="7" cy="7" r="3"></circle></svg><span class="tile-name">系统</span><span class="outline-arrow" aria-hidden="true"></span>
+        </button>
+      </nav>
+      <section id="outline-settings" class="outline-settings" aria-labelledby="outline-section-title">
+        <h3 id="outline-section-title" aria-live="polite">画质</h3>
+        <div class="outline-list"></div>
+      </section>
+    </div>
+    <footer class="outline-footer">
+      <button type="button" class="outline-utility" data-exit>关闭菜单</button>
+      <p class="outline-detail" aria-live="polite"></p>
+    </footer>
+  </div>
+  <div class="outline-screen outline-closed" data-screen="closed" hidden>
+    <button type="button" class="outline-utility" data-open>打开菜单</button>
+  </div>
+</div>
+<style>
+  #camera-outline-menu {
+    --outline-bg: #000;
+    --outline-active: #202427;
+    --outline-pop: #24282b;
+    --outline-text: #f6f6f2;
+    --outline-secondary: #bac0c1;
+    --outline-line: #3c4346;
+    --outline-focus: #c6d0d1;
+    --outline-accent: #ffc594;
+    container-type: inline-size;
+    font: 400 15px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  #camera-outline-menu * { box-sizing: border-box; }
+  #camera-outline-menu [hidden] { display: none !important; }
+  #camera-outline-menu .outline-screen {
+    display: grid;
+    grid-template-rows: 64px minmax(0, 1fr) auto;
+    --outline-sidebar: 196px;
+    --outline-gap: 18px;
+    width: min(100%, 736px);
+    min-height: 400px;
+    margin-inline: auto;
+    padding: 0 24px;
+    background: var(--outline-bg);
+    color: var(--outline-text);
+    border: 1px solid var(--outline-line);
+    border-radius: 9px;
+  }
+  #camera-outline-menu button { appearance: none; background: none; border: 0; color: inherit; font: inherit; padding: 0; }
+  #camera-outline-menu button:focus-visible { outline: 2px solid var(--outline-accent); outline-offset: -3px; }
+  #camera-outline-menu .outline-header { display: flex; align-items: center; gap: 17px; border-bottom: 1px solid var(--outline-line); }
+  #camera-outline-menu .outline-header h2 { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 550; letter-spacing: -.035em; }
+  #camera-outline-menu .outline-layout, #camera-outline-menu .outline-footer { display: grid; grid-template-columns: var(--outline-sidebar) minmax(0, 1fr); column-gap: var(--outline-gap); }
+  #camera-outline-menu .outline-layout { padding-block: 15px; }
+  #camera-outline-menu .outline-nav { display: grid; align-content: start; gap: 5px; padding-inline-end: 12px; border-inline-end: 1px solid var(--outline-line); }
+  #camera-outline-menu .outline-tile {
+    display: grid;
+    grid-template-columns: 23px minmax(0, 1fr) 8px;
+    gap: 9px;
+    align-items: center;
+    text-align: left;
+    min-height: 57px;
+    padding: 5px 9px;
+    color: var(--outline-text);
+    border: 1px solid transparent;
+    border-radius: 3px;
+  }
+  #camera-outline-menu .outline-tile[aria-current] { border-color: var(--outline-focus); background: var(--outline-active); }
+  #camera-outline-menu .outline-tile:hover { background: var(--outline-active); }
+  #camera-outline-menu .outline-tile svg { --icon-size: 21px; stroke-width: 1.35; justify-self: center; }
+  #camera-outline-menu .outline-tile[aria-current] svg, #camera-outline-menu .outline-tile[aria-current] .outline-arrow { color: var(--outline-accent); }
+  #camera-outline-menu .tile-name { font-size: 15px; }
+  #camera-outline-menu .outline-arrow,
+  #camera-outline-menu .outline-value[data-disclosure]::after {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 1px 1px 0 0;
+    transform: rotate(45deg);
+    color: var(--outline-secondary);
+  }
+  #camera-outline-menu .outline-settings { min-width: 0; }
+  #camera-outline-menu .outline-settings h3 { margin: 0 0 9px; min-height: 24px; padding-inline: 10px; font-size: 18px; font-weight: 550; }
+  #camera-outline-menu .outline-item { position: relative; border-bottom: 1px solid var(--outline-line); }
+  #camera-outline-menu .outline-item:last-child { border-bottom: 0; }
+  #camera-outline-menu .outline-setting {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 50px;
+    text-align: left;
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    border-radius: 2px;
+  }
+  #camera-outline-menu .outline-setting[data-active] { background: var(--outline-active); }
+  #camera-outline-menu .outline-setting:focus-visible { outline-color: var(--outline-focus); }
+  #camera-outline-menu .outline-setting:hover { background: var(--outline-active); }
+  #camera-outline-menu .outline-value { display: inline-flex; align-items: center; gap: 10px; color: var(--outline-secondary); white-space: nowrap; }
+  #camera-outline-menu .outline-value[data-disclosure]::after { content: ""; transform: rotate(135deg); margin: 0 4px 4px 3px; }
+  #camera-outline-menu .outline-setting[aria-checked="true"] .outline-value { color: var(--outline-accent); }
+  #camera-outline-menu .outline-setting[role="switch"] .outline-value::after {
+    content: "";
+    display: block;
+    width: 27px;
+    height: 14px;
+    border: 1px solid currentColor;
+    border-radius: 12px;
+    background: radial-gradient(circle at 6px 50%, currentColor 3px, transparent 3.5px);
+  }
+  #camera-outline-menu .outline-setting[aria-checked="true"] .outline-value::after { background-position: 12px 0; }
+  #camera-outline-menu [data-screen="menu"] { filter: brightness(var(--outline-preview-brightness, 1)); }
+  #camera-outline-menu .outline-inline-slider {
+    grid-template-columns: minmax(78px, 1fr) minmax(36px, 49%) minmax(4ch, auto);
+    --outline-track-fill: #aeb5b7;
+  }
+  #camera-outline-menu .outline-inline-slider[data-active], #camera-outline-menu .outline-inline-slider:focus-within { --outline-track-fill: var(--outline-accent); background: var(--outline-active); }
+  #camera-outline-menu .outline-inline-slider:focus-within { outline: 1px solid var(--outline-focus); outline-offset: -2px; }
+  #camera-outline-menu .outline-inline-slider input {
+    appearance: none;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    margin: 0;
+    background: transparent;
+    outline: none;
+  }
+  #camera-outline-menu .outline-inline-slider input::-webkit-slider-runnable-track {
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--outline-track-fill) 0 var(--outline-fill), #62696c var(--outline-fill) 100%);
+  }
+  #camera-outline-menu .outline-inline-slider input::-webkit-slider-thumb {
+    appearance: none;
+    box-sizing: border-box;
+    width: 14px;
+    height: 14px;
+    margin-top: -5.5px;
+    border: 2px solid var(--outline-track-fill);
+    border-radius: 50%;
+    background: #000;
+  }
+  #camera-outline-menu .outline-inline-slider input::-moz-range-track { height: 3px; background: #62696c; border-radius: 2px; }
+  #camera-outline-menu .outline-inline-slider input::-moz-range-progress { height: 3px; background: var(--outline-track-fill); border-radius: 2px; }
+  #camera-outline-menu .outline-inline-slider input::-moz-range-thumb { box-sizing: border-box; width: 14px; height: 14px; border: 2px solid var(--outline-track-fill); border-radius: 50%; background: #000; }
+  #camera-outline-menu .outline-inline-slider output { justify-self: end; color: var(--outline-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #camera-outline-menu .outline-inline-slider[data-active] output, #camera-outline-menu .outline-inline-slider:focus-within output { color: var(--outline-accent); }
+  #camera-outline-menu .outline-choices {
+    position: absolute;
+    inset: 100% 0 auto auto;
+    min-width: min(100%, 204px);
+    z-index: 1;
+    display: grid;
+    padding: 4px;
+    background: var(--outline-pop);
+    border: 1px solid var(--outline-focus);
+    border-radius: 3px;
+    box-shadow: 0 7px 12px #08090a99;
+  }
+  #camera-outline-menu .outline-item:nth-child(n+3) .outline-choices { top: auto; bottom: 100%; }
+  #camera-outline-menu .outline-choice { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; text-align: left; }
+  #camera-outline-menu .outline-choice:hover { background: var(--outline-line); }
+  #camera-outline-menu .outline-choice[aria-pressed="true"] { color: var(--outline-accent); }
+  #camera-outline-menu .outline-choice[aria-pressed="true"]::after { content: "✓"; margin-inline-start: 10px; }
+  #camera-outline-menu .outline-footer { align-items: center; justify-items: start; border-top: 1px solid var(--outline-line); min-height: 56px; padding-block: 5px; }
+  #camera-outline-menu .outline-utility { min-height: 44px; padding-inline: 10px; border: 1px solid var(--outline-line); border-radius: 3px; font-size: 13px; }
+  #camera-outline-menu .outline-utility:hover { background: var(--outline-active); }
+  #camera-outline-menu .outline-detail { margin: 0; padding-inline: 10px; color: var(--outline-secondary); font-size: 13px; }
+  #camera-outline-menu .outline-closed { display: grid; grid-template-rows: 1fr; place-items: center; }
+  @container (max-width: 510px) {
+    #camera-outline-menu .outline-screen { --outline-sidebar: 86px; --outline-gap: 9px; padding-inline: 10px; grid-template-rows: 58px minmax(0, 1fr) auto; }
+    #camera-outline-menu .outline-closed { grid-template-rows: 1fr; }
+    #camera-outline-menu .outline-nav { padding-inline-end: 6px; }
+    #camera-outline-menu .outline-tile { grid-template-columns: 18px minmax(0, 1fr); gap: 5px; min-height: 47px; padding-inline: 6px; }
+    #camera-outline-menu .outline-tile svg { --icon-size: 17px; }
+    #camera-outline-menu .tile-name { font-size: 14px; }
+    #camera-outline-menu .outline-arrow { display: none; }
+    #camera-outline-menu .outline-detail { padding-inline: 6px; }
+    #camera-outline-menu .outline-setting { gap: 5px; padding-inline: 6px; }
+    #camera-outline-menu .outline-value { gap: 5px; }
+    #camera-outline-menu .outline-inline-slider { grid-template-columns: max-content minmax(24px, 1fr) minmax(4ch, auto); font-size: 14px; }
+  }
+</style>
+<script>
+  (() => {
+    const camera = document.getElementById('camera-outline-menu');
+    const catalog = {
+      capture: { title: '拍摄', items: [
+        { id: 'mode', label: '拍摄模式', options: ['单拍', '连拍'], help: '选择按住快门时拍一张，还是连续拍摄。' },
+        { id: 'timer', label: '定时拍摄', options: ['关闭', '2 秒', '10 秒'], help: '按下快门后，等待指定时间再拍摄。' },
+        { id: 'review', label: '拍后回看', help: '拍摄完成后，短暂显示刚拍的照片。' },
+      ] },
+      quality: { title: '画质', items: [
+        { id: 'compression', label: 'JPEG 画质', options: ['精细', '标准', '节省空间'], help: '调整 JPEG 压缩程度。画质越高，文件通常越大。' },
+        { id: 'resolution', label: '照片尺寸', options: ['大', '中', '小'], help: '调整照片的记录像素尺寸。' },
+        { id: 'denoise', label: '画面降噪', help: '减轻暗部和高感光度拍摄时的噪点。' },
+        { id: 'sharpness', label: '锐度', options: ['标准', '柔和', '清晰'], help: '调整画面边缘的清晰程度。' },
+      ] },
+      display: { title: '显示', items: [
+        { id: 'brightness', label: '屏幕亮度', range: { min: 10, max: 100, step: 5 }, help: '拖动滑杆或按左右键调整亮度。' },
+        { id: 'sleep', label: '自动息屏', options: ['1 分钟', '30 秒', '关闭'], help: '选择待机多久后关闭屏幕。' },
+      ] },
+      system: { title: '系统', items: [
+        { id: 'boot', label: '开机动画', options: ['简洁', '完整', '关闭'], help: '选择开机时使用的动画样式。' },
+        { id: 'sound', label: '按键提示音', help: '按下相机菜单按键时播放提示音。' },
+      ] },
+    };
+    const values = { mode: '单拍', timer: '关闭', review: true, compression: '节省空间', resolution: '中', denoise: true, sharpness: '标准', brightness: 50, sleep: '1 分钟', boot: '简洁', sound: false };
+    const screen = Object.fromEntries([...camera.querySelectorAll('[data-screen]')].map(node => [node.dataset.screen, node]));
+    const tiles = [...camera.querySelectorAll('[data-category]')];
+    const list = camera.querySelector('.outline-list');
+    const detail = camera.querySelector('.outline-detail');
+    const title = camera.querySelector('#outline-section-title');
+    const selection = Object.fromEntries(Object.entries(catalog).map(([key, section]) => [key, section.items[0].id]));
+    let menuOpen = true;
+    let category = 'quality';
+    let picker = null;
+
+    function currentTile() { return tiles.find(tile => tile.dataset.category === category); }
+    function row(id) { return list.querySelector('[data-setting="' + id + '"]'); }
+    function focusRow(setting) {
+      if (setting.dataset.setting) markRow(setting.dataset.setting);
+      (setting.querySelector('input[type="range"]') ?? setting).focus();
+    }
+
+    function selectCategory(key) {
+      if (category === key && !picker) return;
+      category = key;
+      picker = null;
+      for (const tile of tiles) {
+        if (tile.dataset.category === key) tile.setAttribute('aria-current', 'true');
+        else tile.removeAttribute('aria-current');
+      }
+      renderList();
+    }
+
+    function markRow(id) {
+      selection[category] = id;
+      detail.textContent = catalog[category].items.find(item => item.id === id).help;
+      for (const setting of list.querySelectorAll('[data-setting]')) setting.toggleAttribute('data-active', setting.dataset.setting === id);
+    }
+
+    function updateBrightnessPreview() {
+      const value = values.brightness;
+      const strength = 1 + (value - 50) * (value < 50 ? .006 : .003);
+      screen.menu.style.setProperty('--outline-preview-brightness', strength.toFixed(3));
+    }
+
+    function updateRange(input) {
+      const fraction = (input.valueAsNumber - Number(input.min)) / (Number(input.max) - Number(input.min));
+      const percentage = input.value + '%';
+      input.style.setProperty('--outline-fill', (fraction * 100) + '%');
+      input.setAttribute('aria-valuetext', percentage);
+      input.parentElement.querySelector('output').value = percentage;
+    }
+
+    function renderList() {
+      const current = catalog[category];
+      if (title.textContent !== current.title) title.textContent = current.title;
+      list.innerHTML = current.items.map(item => {
+        const { id, label, options, range } = item;
+        const value = values[id];
+        if (range) {
+          return '<div class="outline-item"><div class="outline-setting outline-inline-slider" data-setting="' + id + '">' +
+            '<label for="outline-range-' + id + '">' + label + '</label>' +
+            '<input type="range" id="outline-range-' + id + '" min="' + range.min + '" max="' + range.max + '" step="' + range.step + '" value="' + value + '">' +
+            '<output for="outline-range-' + id + '" aria-hidden="true">' + value + '%</output></div></div>';
+        }
+        const expanded = picker === id;
+        const groupId = 'outline-pick-' + id;
+        const attributes = options
+          ? 'aria-controls="' + groupId + '" aria-expanded="' + expanded + '"'
+          : 'role="switch" aria-checked="' + value + '" aria-label="' + label + '"';
+        const choices = options ? '<div class="outline-choices" id="' + groupId + '" role="group" aria-label="' + label + '" ' + (expanded ? '' : 'hidden') + '>' +
+          options.map((option, index) => '<button type="button" class="outline-choice" data-choice="' + index + '" aria-pressed="' + (option === value) + '">' + option + '</button>').join('') + '</div>' : '';
+        return '<div class="outline-item"><button type="button" class="outline-setting" data-setting="' + id + '" ' + attributes + '><span>' + label + '</span><span class="outline-value" ' + (options ? 'data-disclosure' : '') + '>' + (options ? value : value ? '开' : '关') + '</span></button>' + choices + '</div>';
+      }).join('');
+      markRow(selection[category]);
+      list.querySelectorAll('input[type="range"]').forEach(updateRange);
+      updateBrightnessPreview();
+    }
+
+    function showMenu(open) {
+      menuOpen = open;
+      picker = null;
+      screen.menu.hidden = !open;
+      screen.closed.hidden = open;
+      if (open) renderList();
+      (open ? currentTile() : camera.querySelector('[data-open]')).focus();
+    }
+
+    function save() {
+      try {
+        window.localStorage.setItem('camera-menu-design.settings.v1', JSON.stringify(values));
+      } catch {
+        // The current page can still use the updated in-memory values.
+      }
+    }
+
+    function restore() {
+      let saved;
+      try {
+        saved = JSON.parse(window.localStorage.getItem('camera-menu-design.settings.v1'));
+      } catch {
+        return;
+      }
+      if (!saved) return;
+      for (const { items } of Object.values(catalog)) {
+        for (const item of items) {
+          const value = saved[item.id];
+          if (item.range) {
+            const { min, max, step } = item.range;
+            const numeric = { '低': 25, '标准': 50, '高': 80 }[value] ?? value;
+            if (Number.isInteger(numeric) && numeric >= min && numeric <= max && (numeric - min) % step === 0) values[item.id] = numeric;
+          } else if (item.options ? item.options.includes(value) : typeof value === 'boolean') values[item.id] = value;
+        }
+      }
+      if (menuOpen) renderList();
+    }
+
+    camera.addEventListener('focusin', event => {
+      const key = event.target.dataset.category;
+      const setting = event.target.closest('[data-setting]')?.dataset.setting;
+      if (key) selectCategory(key);
+      if (setting) markRow(setting);
+    });
+
+    list.addEventListener('input', event => {
+      const slider = event.target.closest('input[type="range"]');
+      if (!slider) return;
+      values.brightness = slider.valueAsNumber;
+      markRow('brightness');
+      updateRange(slider);
+      updateBrightnessPreview();
+    });
+
+    list.addEventListener('change', event => {
+      if (event.target.matches('input[type="range"]')) save();
+    });
+
+    camera.addEventListener('click', event => {
+      const sliderRow = event.target.closest('.outline-inline-slider');
+      if (sliderRow) {
+        focusRow(sliderRow);
+        return;
+      }
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button.dataset.category) return selectCategory(button.dataset.category);
+      if (button.hasAttribute('data-open')) return showMenu(true);
+      if (button.hasAttribute('data-exit')) return showMenu(false);
+      const id = button.closest('.outline-item')?.querySelector('[data-setting]').dataset.setting;
+      if (!id) return;
+      const item = catalog[category].items.find(setting => setting.id === id);
+      selection[category] = id;
+      if (button.dataset.choice !== undefined) {
+        values[id] = item.options[Number(button.dataset.choice)];
+        picker = null;
+        save();
+      } else if (item.options) {
+        picker = picker === id ? null : id;
+      } else {
+        values[id] = !values[id];
+        picker = null;
+        save();
+      }
+      renderList();
+      const target = row(id);
+      if (picker) target.parentElement.querySelector('[aria-pressed="true"]').focus();
+      else target.focus();
+    });
+
+    camera.addEventListener('keydown', event => {
+      const control = event.target.closest('[data-setting], button');
+      if (!control || !menuOpen) return;
+      const key = event.key;
+      const slider = event.target.matches('input[type="range"]');
+      if (key === 'Escape') {
+        event.preventDefault();
+        if (picker) {
+          const id = picker;
+          picker = null;
+          renderList();
+          focusRow(row(id));
+        } else if (control.dataset.setting) currentTile().focus();
+        else showMenu(false);
+      } else if (control.dataset.category && key === 'ArrowRight') {
+        event.preventDefault();
+        selectCategory(control.dataset.category);
+        focusRow(row(selection[category]));
+      } else if (!slider && control.dataset.setting && key === 'ArrowLeft') {
+        event.preventDefault();
+        currentTile().focus();
+      } else if (['ArrowUp', 'ArrowDown'].includes(key)) {
+        let group;
+        if (control.dataset.category) group = tiles;
+        else if (control.dataset.setting) group = [...list.querySelectorAll('[data-setting]')];
+        else if (control.dataset.choice !== undefined) group = [...control.parentElement.children];
+        else return;
+        event.preventDefault();
+        const next = group[group.indexOf(control) + (key === 'ArrowDown' ? 1 : -1)];
+        if (!next) return;
+        if (next.dataset.category) selectCategory(next.dataset.category);
+        focusRow(next);
+      }
+    });
+
+    renderList();
+    restore();
+  })();
+</script>
+
+          <p class="prototype-hint">「试用滑杆」会定位到屏幕亮度。可以直接拖动，或在选中后按左右键调节。</p>
+        </div>
+      </section>
+
+      <section id="structure" class="doc-section" aria-labelledby="structure-title">
+        <h2 id="structure-title">界面结构</h2>
+        <p>初次打开原型时选中「画质」。换分类只更新右栏和底部说明，左栏保持可见。单选的候选面板锚定于对应设置行，滑杆直接放在设置行内。</p>
+        <div class="table-wrap">
+          <table>
+            <colgroup><col class="interaction-key"><col class="interaction-touch"><col></colgroup>
+            <thead><tr><th scope="col">区域</th><th scope="col">内容</th><th scope="col">用途</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">顶部</th><td>相机设置</td><td>标识整个设置界面。</td></tr>
+              <tr><th scope="row">左栏</th><td>拍摄、画质、显示、系统</td><td>用线框图标和分类名导航，当前分类有描边。</td></tr>
+              <tr><th scope="row">右栏</th><td>分类标题、设置名、当前值</td><td>设置名靠左，当前值靠右。按行直接操作。</td></tr>
+              <tr><th scope="row">底部</th><td>关闭菜单、当前项说明</td><td>左侧提供退出入口，右侧解释当前操作项。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="settings" class="doc-section" aria-labelledby="settings-title">
+        <h2 id="settings-title">设置项与取值</h2>
+        <p>同一分类下，项目按表中顺序自上而下显示。示例初始值用于演示，设备默认值由目标机型确定。</p>
+        <div class="table-wrap">
+          <table>
+            <colgroup><col class="group-names"><col class="option-names"><col><col class="option-defaults"></colgroup>
+            <thead><tr><th scope="col">一级</th><th scope="col">二级设置</th><th scope="col">控件与取值</th><th scope="col">初始值</th></tr></thead>
+            <tbody>
+              <tr><td>拍摄</td><th scope="row">拍摄模式</th><td>单选（单拍、连拍）</td><td>单拍</td></tr>
+              <tr><td>拍摄</td><th scope="row">定时拍摄</th><td>单选（关闭、2 秒、10 秒）</td><td>关闭</td></tr>
+              <tr><td>拍摄</td><th scope="row">拍后回看</th><td>开关（开、关）</td><td>开</td></tr>
+              <tr><td>画质</td><th scope="row">JPEG 画质</th><td>单选（精细、标准、节省空间）</td><td>节省空间</td></tr>
+              <tr><td>画质</td><th scope="row">照片尺寸</th><td>单选（大、中、小）</td><td>中</td></tr>
+              <tr><td>画质</td><th scope="row">画面降噪</th><td>开关（开、关）</td><td>开</td></tr>
+              <tr><td>画质</td><th scope="row">锐度</th><td>单选（标准、柔和、清晰）</td><td>标准</td></tr>
+              <tr><td>显示</td><th scope="row">屏幕亮度</th><td>滑杆（10% 至 100%，每档 5 个百分点）</td><td>50%</td></tr>
+              <tr><td>显示</td><th scope="row">自动息屏</th><td>单选（1 分钟、30 秒、关闭）</td><td>1 分钟</td></tr>
+              <tr><td>系统</td><th scope="row">开机动画</th><td>单选（简洁、完整、关闭）</td><td>简洁</td></tr>
+              <tr><td>系统</td><th scope="row">按键提示音</th><td>开关（开、关）</td><td>关</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>应用时机</h3>
+        <ul>
+          <li><strong>JPEG 画质</strong>控制 JPEG 压缩档位，<strong>照片尺寸</strong>控制记录像素。两项独立设置，在后续拍摄中应用。</li>
+          <li><strong>画面降噪</strong>是一项拍摄设置，菜单中确认开关后更新当前值，设备在后续拍摄中应用。</li>
+          <li><strong>开机动画</strong>的设置值在菜单中确认，设备在下次开机时应用。动画素材和时长由目标机型确定。</li>
+        </ul>
+      </section>
+
+      <section id="interaction" class="doc-section" aria-labelledby="interaction-title">
+        <h2 id="interaction-title">操作与选中状态</h2>
+        <div class="table-wrap">
+          <table>
+            <colgroup><col class="interaction-key"><col class="interaction-touch"><col></colgroup>
+            <thead><tr><th scope="col">动作</th><th scope="col">触控</th><th scope="col">按键</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">切换分类</th><td>点左栏的分类。</td><td>左栏中按上、下移动，右栏随之更新。</td></tr>
+              <tr><th scope="row">切换操作栏</th><td>点相应的分类或设置行。</td><td>左栏按右进入设置行，设置行按左回到分类。</td></tr>
+              <tr><th scope="row">切换开关</th><td>点设置行一次，立即切换。</td><td>聚焦设置行后按确认，网页原型用 Enter。</td></tr>
+              <tr><th scope="row">修改单选</th><td>点设置行展开候选值，再点目标值。</td><td>按确认展开，按上、下移动，再按确认应用。</td></tr>
+              <tr><th scope="row">调节滑杆</th><td>在设置行内直接拖动，松手保存。</td><td>选中滑杆行后按左、右步进，按上、下切换设置，按 Esc 返回左栏。</td></tr>
+              <tr><th scope="row">取消或退出</th><td>再点已展开的设置行可收起候选值。点底部可关闭菜单。</td><td>Esc 依次收起选值层、把焦点移回左栏、关闭菜单。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>每种状态有独立的视觉标记</h3>
+        <ul>
+          <li><strong>当前分类</strong>用细描边、深灰底和暖橙图标标出。</li>
+          <li><strong>当前操作行</strong>用深灰底定位，键盘聚焦时加描边。换分类后，回到该分类上次操作的位置。</li>
+          <li><strong>已选的候选值</strong>用勾号和暖橙字标记。确认后收起面板，焦点回到原设置行。</li>
+          <li><strong>开关状态</strong>由「开／关」文字和滑块位置共同表示，开启时再加暖橙色。</li>
+        </ul>
+        <h3>行内滑杆</h3>
+        <ul>
+          <li>左边显示名称，中间放轨道和滑块，最右侧显示百分比。数字使用等宽数码并右对齐，从两位变为三位时位置稳定。</li>
+          <li>选中时整行使用深灰底，轨道的已填充部分、滑块轮廓和数字切换为暖橙。焦点落在滑杆上时，整行有细描边。</li>
+          <li>轨道和数字随拖动或按键更新，示例同步改变菜单的模拟亮度。触控松手或键盘步进时保存取值。</li>
+          <li>示例范围为 10% 至 100%，按一次左右方向键改变 5 个百分点。实机的最小亮度和步进由目标屏幕确定。</li>
+        </ul>
+      </section>
+
+      <section id="visual" class="doc-section" aria-labelledby="visual-title">
+        <h2 id="visual-title">视觉与尺寸</h2>
+        <div class="table-wrap">
+          <table>
+            <colgroup><col class="token-key"><col class="token-values"><col></colgroup>
+            <thead><tr><th scope="col">颜色用途</th><th scope="col">色值</th><th scope="col">使用位置</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">底色</th><td class="tone">#000000</td><td>全屏菜单底色。</td></tr>
+              <tr><th scope="row">主文字与次文字</th><td class="tone">#F6F6F2 / #BAC0C1</td><td>标题、设置名称、普通设置值和说明。</td></tr>
+              <tr><th scope="row">细线与选中描边</th><td class="tone">#3C4346 / #C6D0D1</td><td>区域分隔、行线和当前分类边界。</td></tr>
+              <tr><th scope="row">操作行与弹层</th><td class="tone">#202427 / #24282B</td><td>已选分类、当前操作行和选值弹层的背景。</td></tr>
+              <tr><th scope="row">暖橙状态色</th><td class="tone">#FFC594</td><td>当前分类图标、开启的开关、选中的候选值和滑杆的高亮。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <colgroup><col class="comparison-key"><col class="comparison-middle"><col></colgroup>
+            <thead><tr><th scope="col">尺寸项</th><th scope="col">宽版原型</th><th scope="col">窄版原型（≤ 510 px）</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">左栏宽度和栏间距</th><td class="number">196 px / 18 px</td><td class="number">86 px / 9 px</td></tr>
+              <tr><th scope="row">顶部高度和水平边距</th><td class="number">64 px / 24 px</td><td class="number">58 px / 10 px</td></tr>
+              <tr><th scope="row">一级分类最小行高</th><td class="number">57 px</td><td class="number">47 px</td></tr>
+              <tr><th scope="row">二级设置最小行高</th><td class="number">50 px</td><td class="number">50 px</td></tr>
+              <tr><th scope="row">候选值最小行高</th><td class="number">44 px</td><td class="number">44 px</td></tr>
+              <tr><th scope="row">滑杆轨道／滑块／触控高度</th><td class="number">3 px / 14 px / 44 px</td><td class="number">3 px / 14 px / 44 px</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>宽版标题、二级标题、设置正文和说明分别使用 24、18、15、13 px。窄版缩小左栏和图标，把空间留给右侧的设置名与当前值。以上尺寸以网页原型为参考，实机按目标屏幕校准。</p>
+      </section>
+
+      <section id="acceptance" class="doc-section" aria-labelledby="acceptance-title">
+        <h2 id="acceptance-title">设备对接与验收</h2>
+        <p>设备端应从机身菜单指令进入，退出后恢复进入前的界面。确认设置时，界面回显实际保存的值。保存失败时恢复上一次有效值，并在当前设置行附近提供提示。</p>
+        <p>如果后续选项超过一屏，右栏独立滚动，左栏和关闭入口保持可见。用方向键移动到屏外选项时，列表同步滚动以保持焦点可见。</p>
+        <div class="table-wrap">
+          <table>
+            <colgroup><col class="check-key"><col></colgroup>
+            <thead><tr><th scope="col">验收场景</th><th scope="col">通过条件</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">布局与分类</th><td>纯黑全屏设置，左栏四类都只有图标与名称。换分类时，右栏标题和项目同步更新。</td></tr>
+              <tr><th scope="row">画面降噪</th><td>一次确认切换，文字、滑块与已保存状态一致。切换分类再回来仍显示已选值。</td></tr>
+              <tr><th scope="row">开机动画</th><td>打开候选值可见简洁、完整和关闭。确认后原行回显新值，实机下次开机应用设定。</td></tr>
+              <tr><th scope="row">亮度滑杆</th><td>选中后整行与滑杆高亮，轨道和最右百分比随调整同步变化。到达两端时停在 10% 或 100%，切换分类再回来仍显示保存值。</td></tr>
+              <tr><th scope="row">取消与焦点</th><td>收起选值层时保留原值，确认选值后回到原行。仅用方向键、确认和返回即可完成设置。</td></tr>
+              <tr><th scope="row">窄屏与长值</th><td>检查 320 px 参考宽度及目标机身分辨率。设置名称和当前值完整显示，弹层留在屏幕内。</td></tr>
+              <tr><th scope="row">保存与重启</th><td>实机重新打开菜单或重启后回显已保存的值，保存失败路径能恢复上一个有效状态。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="prototype-fullscreen" aria-labelledby="prototype-title"></dialog>
+  <script>
+    (() => {
+      const frame = document.getElementById('prototype-display');
+      const button = document.getElementById('fullscreen-toggle');
+      const dialog = document.getElementById('prototype-fullscreen');
+      const originalParent = frame.parentElement;
+      document.getElementById('try-slider').addEventListener('click', () => {
+        const closed = frame.querySelector('[data-screen="closed"]');
+        if (!closed.hidden) closed.querySelector('[data-open]').click();
+        frame.querySelector('[data-category="display"]').click();
+        frame.querySelector('[data-setting="brightness"]').click();
+      });
+      if (!dialog.showModal) return;
+      button.hidden = false;
+      button.addEventListener('click', () => {
+        if (dialog.open) {
+          dialog.close();
+          return;
+        }
+        dialog.append(frame);
+        button.textContent = '退出全屏';
+        dialog.showModal();
+        button.focus();
+      });
+      dialog.addEventListener('close', () => {
+        originalParent.append(frame);
+        button.textContent = '全屏查看';
+        button.focus();
+      });
+    })();
+  </script>
+</body>
+</html>

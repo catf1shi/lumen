@@ -1,0 +1,4 @@
+[submodule "s5m2-emulator"]
+	path = s5m2-emulator
+	url = https://github.com/wynnmod/s5m2-emulator.git
+	branch = main

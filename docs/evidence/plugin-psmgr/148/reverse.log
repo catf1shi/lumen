@@ -1,0 +1,16 @@
+OSD active: [0, 572, 65535, 0, 0, 0, 0, 0]
+  [shot] 00-lmod-boot-screen.png (osd=[0, 0, 1, 0])
+  [LMOD] state: magic=0x5453444c done=1 busy=0 calls=2 attempts=2 last_rc=0 flags=0x00000000 loaded=2 rollback=0 tag=0x324d3553 log='okok'
+  [LMOD] sentinel: ['0x4c4d4f44', '0x5335444b', '0x4', '0x3', '0x1', '0x0', '0xdb', '0x14dc']
+  [LMOD] checks passed
+  [CORE] ledger: magic=0x474c4b44 ver=1 list_found=1 listed=4 loaded=4 failed=0 kv_slot=1 kv_gen=3 kv_flushes=0 kv_pruned=0 rb=219 backup=5340 log='ps_mgr active\nplugin ok\nlite60 already active\nplugin ok\nplugin ok\nplugin ok'
+  [CORE] rec0: name='PS_MGR.LMD' va=0x102a60000 size=26280 crc=0x35d82632 init_rc=0 status=0 patches=0
+  [CORE] rec1: name='LITE60.LMD' va=0x102a7c000 size=7472 crc=0xa98b5713 init_rc=0 status=0 patches=0
+  [CORE] rec2: name='LOGC3.LMD' va=0x102a81000 size=65200 crc=0x0c5ced31 init_rc=0 status=0 patches=0
+  [CORE] rec3: name='CINEA2.LMD' va=0x102ae0000 size=66424 crc=0x696ead57 init_rc=0 status=0 patches=0
+  [ISP] LOGC3.LMD color=0x14 key=0x10014 cube=0x102a81258 SHA256[:12]=3d8d19f52733
+  [ISP] CINEA2.LMD color=0x15 key=0x10013 cube=0x102ae0258 SHA256[:12]=bfc347ad8343
+  [CORE] ext: pwroff_hook=1 pwroff_calls=0 last_mode=0 deinit_ran=0 rolled=0 heap_freed=0 arena_used=270336 arena_blocks=4
+  [CORE] ext5: hook_sites=11 hook_nodes=11 cave_chunks=44 cave_bytes=2176 oneshot=0 pwroff_hooks=0
+  [CORE] ext6: gset_count=21 gset_restored=0 gset_synced=0 gset_reverted=0
+  [CORE] checks passed
