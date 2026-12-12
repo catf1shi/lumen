@@ -61,6 +61,7 @@
 | 我要做的事 | 读这里 |
 |---|---|
 | **全仓文档总索引（按 7 个专题分类）** | [docs/README.md](docs/README.md) |
+| **机内菜单与界面设计规范（原型 `design/`）** | [docs/01-specs/design/](docs/01-specs/design/README.md)、[01-specs/README.md](docs/01-specs/README.md) |
 | **S5M2 V3.7 全工作流交互图谱 / 菜单说明** | [S5M2_V37_全工作流图谱.html](docs/visual/S5M2_V37_全工作流图谱.html)、[菜单设计说明.html](docs/visual/菜单设计说明.html) |
 | **固件与插件发布台账（已发布 Release 与未验证清单）** | [docs/RELEASES.md](docs/RELEASES.md)、[docs/releases/manifest.json](docs/releases/manifest.json) |
 | 打一个能刷的自制包、写卡、验证 | [docs/103](docs/01-specs/103-可刷入固件包制作与验证规范.md) |
@@ -79,7 +80,7 @@
 | **S5M2 插件开发标准与受保护设置自动记忆回退规范（Core ABI v6）** | [docs/142](docs/01-specs/142-S5M2插件开发标准与受保护设置自动记忆回退规范.md) |
 | **S1M2E ARRI LogC3 色彩管线定位与 S5M2 L3 插件移植（`LOGC3.LMD`）** | [docs/143](docs/02-plugin-arch/143-S1M2E-ARRI-LogC3色彩管线与S5M2插件移植.md) |
 | **插件基础设施 ABI v7（`service_register` / `--reloc`）与 `PS_MGR` 照片格调服务重构** | [docs/144](docs/02-plugin-arch/144-S5M2插件基础设施ABI7与PS_MGR照片格调服务重构.md) |
-| **Lumen 四分类菜单、双主题无彩色高亮、插件行注册（Core ABI v10）与全套 SD 构建和验证** | [docs/150](docs/02-plugin-arch/150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v10.md)、[网页原型与 Chromium 回归](web/README.md#回归) |
+| **Lumen 四分类菜单、双主题无彩色高亮、插件行注册（Core ABI v10）与全套 SD 构建和验证** | [docs/150](docs/02-plugin-arch/150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v10.md)、[网页原型与 Chromium 回归](docs/01-specs/design/README.md#回归) |
 | **机内 OpenVG/FDL、原生 Fn 与选项接口的实证基础** | [docs/145](docs/02-plugin-arch/145-S5M2-P13机内OSD框架与Fn快捷键集成及ISP_CLEAN插件实现.md) |
 | **`PS_MGR` 与 A2/LogC3 深度 ISP 审计修复记录（Path B 缓存键 / 热重载）** | [docs/148](docs/02-plugin-arch/148-PS_MGR与A2_LogC3深度ISP审计与修复记录.md) |
 | **S5M2 电子快门声、原厂 PCM 与 SD 替换插件** | [docs/31](docs/03-features/31-S5M2换音效可行性.md)、[SHUTTER 使用与实证](mods/plugins/shutter_sound/README.md) |
