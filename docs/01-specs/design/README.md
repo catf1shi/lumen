@@ -44,7 +44,7 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory docs/01-specs/design
 
 ## 尺寸与字形
 
-- 两套主题只使用 R=G=B 的中性灰阶。亮色用白底、近黑文字和焦点线，深色用炭灰底、银白图标和焦点线。分类和分段的悬浮块保留阴影，细边标出已选项，粗轮廓或行首指示线标出键盘焦点。勾号始终跟随已应用值。参见[机内配色与 QEMU 截图](../../02-plugin-arch/150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v10.md#双主题无彩色高亮)。
+- 两套主题只使用 R=G=B 的中性灰阶。亮色用白底、近黑文字和焦点线，深色用炭灰底、银白图标和焦点线。分类和分段的悬浮块保留阴影，细边标出已选项，粗轮廓或行首指示线标出键盘焦点。勾号始终跟随已应用值。参见[机内配色与 QEMU 截图](../../02-plugin-arch/150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v11.md#双主题无彩色高亮)。
 - 两套主题共用相同的布局和触控区。左栏与分段选中块在完整触控区内缩进。开关通过滑块位置和底色区分状态。系统开启减少动态效果时关闭动效。
 - [S5M2 规格](https://www.panasonic.com/nz/consumer/cameras-camcorders/lumix-s-series/lumix-s-full-frame-cameras/dc-s5m2.specs.html)与 [S9 规格](https://help.na.panasonic.com/answers/features-and-specifications-lumix-s-series-model-dc-s9k/)均标注 3.0 英寸、3:2、约 184 万点的触控背屏。按对角线折算，可视区域约为 63.4 × 42.3 mm。
 - [文档 145 §2.1](../../02-plugin-arch/145-S5M2-P13机内OSD框架与Fn快捷键集成及ISP_CLEAN插件实现.md)和 [S5M2 渲染源码](../../../mods/sd_loader/s5m2_ui_render.h)确认可见视口为 960 × 640，底层 EGL 表面为 1280 × 960。网页采用 S5M2 逻辑坐标，未独立测量 S9 OSD。

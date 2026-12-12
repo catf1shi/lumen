@@ -17,6 +17,7 @@
 | `v0.1.1-flashfast-rc1` | 真机已验证 | SD 卡插件更新 | SD 卡热加载（无需重刷 NAND） | 沿用机身纯 L1 底包 | 1 | 仅本地已归档（未推送） |
 | `v0.2.0-lumen-menu-rc1` | QEMU 已验证 | 静态融合固件 | 0x0380 | optA-v7 (Playback + LVF, Self-Contained C SDHCI/FAT32, Zero BootROM) | 10 | 仅本地已归档（未推送） |
 | `v0.2.0-lumen-menu-rc2` | QEMU 已验证 | 静态融合固件 | 0x0380 | optA-v7 (Playback + LVF, Self-Contained C SDHCI/FAT32, Zero BootROM) | 10 | 仅本地已归档（未推送） |
+| `v0.2.0-lumen-menu-rc3` | QEMU 已验证 | 静态融合固件 | 0x0380 | optA-v7 (Playback + LVF, Self-Contained C SDHCI/FAT32, Zero BootROM) | 10 | 仅本地已归档（未推送） |
 
 ## 二、各版本详情与校验信息
 
@@ -302,6 +303,44 @@ QEMU 通过原厂菜单升级、NAND 回读、冷启动、引导链复核、七�
 | `FLSHFST.LMD` | 13.8 KiB (14,144 B) | `63089831` | `2bb9a41103ab244c…` | ABI v2 flags=0x05 va=0x0 name=`FLSHFST` |
 | `ISPCLEAN.LMD` | 12.6 KiB (12,872 B) | `e7ddb1fe` | `27fb3935390bf97e…` | ABI v2 flags=0x05 va=0x0 name=`ISPCLEAN` |
 | `Lumen-Menu-SD.zip` | 157.4 KiB (161,209 B) | `31c17923` | `163356f5148fb6e5…` | SD 卡 /LUMIX 一键解压包 |
+
+### `v0.2.0-lumen-menu-rc3` — S5M2 Lumen 通用分类挂载与独立子页（Core ABI v11）
+- **本地归档目录**: `work/releases/v0.2.0-lumen-menu-rc3`
+
+- **发布状态**: `qemu_verified`（QEMU 已验证）
+- **产物类别**: `fused`（静态融合固件）
+- **固件版本**: 0x0380
+- **防砖桩 / 热键**: optA-v7 (Playback + LVF, Self-Contained C SDHCI/FAT32, Zero BootROM)
+- **对应代码提交**: `442cba0-dirty`
+
+### 说明
+
+三个界面插件统一通过 osd_mount 注册行组与子页。底包与 rc2 逐字节一致。原厂菜单升级、NAND 回读、冷启动、带卡恢复、无卡回退及独立测试插件的四分类交互和关机清理均通过。仅本地 QEMU 验证，未上真机。详见文档 150。
+
+## 本次改动
+
+Core ABI v11 增加通用四分类挂载接口。ISPCLEAN、FLSHFST 和 SHUTTER 分别提供处理预设、画质子页、闪光提速、连拍 HUD、快门声及录制时限入口。只注册页面的旧插件仍可从扩展进入。新增插件可单独构建，示例见仓库文档 150。
+
+## 使用范围
+
+本地 QEMU 验证归档。已有配套纯 L1 底座时仅需更新卡上的 LUMEN、ISPCLEAN、FLSHFST 和 SHUTTER。保留用户清单、音频和 A/B KV。其余四个插件与默认清单和 rc2 一致。压缩包中的九项只含 Core、七个插件和默认清单，不包含测试模块和快门声素材。
+
+55 张原有菜单帧均为中性灰阶，52 张与 rc2 完全一致，三张状态或诊断帧只变更了 ABI 版号。独立测试卡添加 CATTEST 后，沿用同一份 LUMEN 完成四个分类的 24 张菜单帧检查及关机表项清理。未发布，未进行真机验证。
+
+### 文件校验清单
+
+| 文件名 | 大小 | CRC32 | SHA-256 | 关键信息 |
+|---|---|---|---|---|
+| `S5M2_V38.BIN` | 170.9 MiB (179,207,168 B) | `0ae5ac53` | `65e6e20a5a894428…` | ver=0x0380; stub=optA-v7 (Playback + LVF, Self-Contained C SDHCI/FAT32, Zero BootROM); changed=loader1#1,compress_pr#6,eep_fix#18; guard=real-hardware-pass |
+| `LUMEN.LMD` | 87.6 KiB (89,656 B) | `d5769617` | `e3dbc651f86b3122…` | ABI v1 flags=0x01 va=0x102a00000 name=`LUMEN` |
+| `PS_MGR.LMD` | 25.9 KiB (26,476 B) | `5dc7f4ea` | `787d0842e2faf6c7…` | ABI v2 flags=0x05 va=0x0 name=`PS_MGR` |
+| `LITE60.LMD` | 7.4 KiB (7,536 B) | `952d1fa4` | `26c3b73752f5c6b7…` | ABI v2 flags=0x05 va=0x0 name=`LITE60` |
+| `CINEA2.LMD` | 65.0 KiB (66,544 B) | `839601c2` | `b68c39079366fd28…` | ABI v2 flags=0x05 va=0x0 name=`CINEA2` |
+| `LOGC3.LMD` | 63.8 KiB (65,300 B) | `270ba11b` | `3c1bf58bd9a1a941…` | ABI v2 flags=0x05 va=0x0 name=`LOGC3` |
+| `SHUTTER.LMD` | 6.4 KiB (6,520 B) | `f9ede066` | `232303be39d95c86…` | ABI v2 flags=0x05 va=0x0 name=`SHUTTER` |
+| `FLSHFST.LMD` | 14.3 KiB (14,600 B) | `a9e3e40a` | `1edfc9504d2739c0…` | ABI v2 flags=0x05 va=0x0 name=`FLSHFST` |
+| `ISPCLEAN.LMD` | 13.3 KiB (13,656 B) | `d7a59c7f` | `024b118676d2849d…` | ABI v2 flags=0x05 va=0x0 name=`ISPCLEAN` |
+| `Lumen-Menu-SD.zip` | 161.6 KiB (165,522 B) | `8defb42f` | `b4e36e289ef3b8c0…` | SD 卡 /LUMIX 一键解压包 |
 
 ## 三、未验证 / 暂不发布构建（仅本地登记）
 

@@ -255,6 +255,11 @@ static struct s5m2_osd_page_desc page = {
     .get_count = row_count, .get_item = get_item, .on_action = select_sound
 };
 
+static const struct s5m2_osd_mount sound_menu = {
+    .category=S5M2_OSD_SHOOT, .order=200, .first=0, .count=1,
+    .icon=S5M2_ICON_SOUND, .title={u"Shutter sound",u"自定义快门声"}
+};
+
 int mod_main(const struct s5m2_core_api *core)
 {
     if (!core || core->magic != S5M2_CORE_API_MAGIC || core->api_ver < 9 ||
@@ -282,10 +287,8 @@ int mod_main(const struct s5m2_core_api *core)
         int rc = api->register_deinit(deinit);
         if (!rc) rc = api->register_guarded_setting(&guard);
         if (!rc) rc = api->osd_register_page(&page);
-        if (!rc && api->api_ver >= 10 && api->osd_place_rows) {
-            static const struct s5m2_osd_placement sound = { S5M2_OSD_SOUND, 0, 1 };
-            rc = api->osd_place_rows(&sound, 1);
-        }
+        if (!rc && api->api_ver >= 11 && api->osd_mount)
+            rc = api->osd_mount(&sound_menu,1);
         if (!rc) rc = api->hook_inline(LOAD_DIAG, (void *)load_diagnostic, &handle, &next_diag);
         if (!rc) rc = api->hook_bl(GET_DATA_BL, (void *)get_data, &handle, &next_get);
         if (rc) return rc;

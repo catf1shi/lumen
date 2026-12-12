@@ -51,7 +51,7 @@ static void ui_rail(struct s5m2_ui_state *ui, const struct ui_palette *c)
             if (ui->focus_pane == S5M2_UI_FOCUS_NAV)
                 ui_vg_stroke_rrect(ui,16,cy-49,184,98,19,2,c->active);
         }
-        ui_icon(ui,IC_IRIS+i,zh ? 67 : 53,cy,42,on ? c->active : c->muted,c->rail);
+        ui_icon(ui,S5M2_ICON_IRIS+i,zh ? 67 : 53,cy,42,on ? c->active : c->muted,c->rail);
         ui_draw_cell_text(ui,zh ? 106 : 84,193,cy,zh ? 31 : 28,tabs[i][zh],
                           on ? c->ink : c->muted,0);
     }
@@ -61,11 +61,11 @@ static void ui_header(struct s5m2_ui_state *ui, const struct ui_palette *c, cons
                        u32 act, int selected)
 {
     int zh = ui_is_zh_font(), x = 249;
-    ui_icon(ui,IC_BRAND,47,32,36,c->ink,c->panel);
+    ui_icon(ui,S5M2_ICON_BRAND,47,32,36,c->ink,c->panel);
     ui_draw_cell_text(ui,75,211,32,36,u"Lumen",c->ink,0);
     ui_vg_fill_rect(ui,0,63,960,1,c->line);
     if (ui->subpage || ui->option_open) {
-        ui_icon(ui,IC_BACK,259,32,30,c->ink,c->panel);
+        ui_icon(ui,S5M2_ICON_BACK,259,32,30,c->ink,c->panel);
         x = 300;
     }
     if (ui->notice == MSG_ERROR) title = zh ? u"操作失败，请检查 SD 卡" : u"Action failed. Check SD card";
@@ -83,7 +83,7 @@ static void ui_header(struct s5m2_ui_state *ui, const struct ui_palette *c, cons
             if (selected) ui_vg_stroke_rrect(ui,start-4,4,948-start,56,16,2,c->active);
         }
         ui_draw_cell_text(ui,start+11,start+78,32,21,u"DISP.",color,0);
-        ui_icon(ui,restart ? IC_POWER : test ? IC_PULSE : IC_RESET,start+94,32,28,color,c->panel);
+        ui_icon(ui,restart ? S5M2_ICON_POWER : test ? S5M2_ICON_PULSE : S5M2_ICON_RESET,start+94,32,28,color,c->panel);
         ui_draw_cell_text(ui,start+117,932,32,27,
                           restart ? (zh ? u"重启应用" : u"Restart")
                           : test ? (zh ? u"自检" : u"Test") : (zh ? u"重置" : u"Reset"),color,0);
@@ -142,15 +142,15 @@ static void ui_draw_row(struct s5m2_ui_state *ui, const struct ui_palette *c, st
             if (r->action != ROW_MODULE) value = 0;
             right = 829;
         } else if (r->action == ROW_GO || (v->val_kind == S5M2_OSD_VAL_PRESET && !r->disabled)) {
-            ui_icon(ui,r->action == ROW_GO ? IC_RIGHT : IC_DOWN,915,cy,26,c->symbol,c->panel);
+            ui_icon(ui,r->action == ROW_GO ? S5M2_ICON_RIGHT : S5M2_ICON_DOWN,915,cy,26,c->symbol,c->panel);
             right = 889;
         }
         if (value && *value)
             right = ui_draw_cell_text(ui,527,right,cy,r->action == ROW_MODULE ? 27 : 31,value,
                 r->action == ROW_MODULE && v->is_warn ? c->ink : c->muted,1)-18;
-        if (r->action == ROW_GO && (r->index == UI_BASIC || r->index == UI_ADVANCED)) {
-            right -= 84;
-            for (u32 k = 0; k < 5; ++k)
+        if (r->meter_count) {
+            right -= 4 + 16*(int)r->meter_count;
+            for (u32 k = 0; k < r->meter_count; ++k)
                 ui_vg_fill_rrect(ui,right+16*(int)k,cy-10,11,21,3,r->meter & (1u<<k) ? c->active : c->off);
         }
     }
@@ -158,27 +158,30 @@ static void ui_draw_row(struct s5m2_ui_state *ui, const struct ui_palette *c, st
     if (r->note) ui_draw_cell_text(ui,x,right,cy+22,27,r->note,c->muted,0);
 }
 
-static void ui_draw_dialog(struct s5m2_ui_state *ui, const struct ui_palette *c)
+static void ui_draw_dialog(struct s5m2_ui_state *ui, const struct ui_palette *c,
+                           const struct s5m2_ui_mgr_ops *ops)
 {
-    static const u16 *const prompts[][2] = {
-        {0,0}, {u"Reset processing?",u"重置画质处理？"}, {u"Reset Flash Fast?",u"重置闪光提速？"},
-        {u"Reset all enhancements?",u"重置全部增强设置？"},
-        {u"Apply on restart?",u"重启后应用插件更改？"}
-    };
-    static const u16 *const details[][2] = {
-        {0,0}, {u"Keep the recording time limit setting",u"恢复原厂处理，保留录制时限设置"},
-        {u"Also turn off refresh boost",u"取景升频也将关闭"},
-        {u"Keep theme and plugin choices",u"保留菜单主题和插件启停选择"},
-        {u"After confirming, turn the camera off and on",u"确认后请关闭电源，再重新开机"}
-    };
     int zh = ui_is_zh_font(), ok = ui->accept, restart = ui->dialog == DLG_RESTART;
     if (!ui->dialog || ui->dialog > DLG_RESTART) return;
+    const u16 *prompt, *detail;
+    if (restart) {
+        prompt = zh ? u"重启后应用插件更改？" : u"Apply on restart?";
+        detail = zh ? u"确认后请关闭电源，再重新开机" : u"After confirming, turn the camera off and on";
+    } else if (ui->dialog == DLG_RESET) {
+        prompt = zh ? u"重置全部增强设置？" : u"Reset all enhancements?";
+        detail = zh ? u"保留菜单主题和插件启停选择" : u"Keep theme and plugin choices";
+    } else {
+        const struct s5m2_osd_mount *m = ui_reset_scope(ui,ui_screen_id(ui),ops,0);
+        if (!m) return;
+        prompt = ui_local(m->reset->prompt);
+        detail = ui_local(m->reset->detail);
+    }
     ui_vg_fill_rect(ui,0,0,960,640,c->scrim);
     ui_vg_fill_rrect(ui,140,181,680,300,31,c->shadow);
     ui_vg_fill_rrect(ui,144,174,672,292,29,c->panel);
     ui_vg_stroke_rrect(ui,144,174,672,292,29,1,c->line);
-    ui_draw_cell_text(ui,164,796,238,36,prompts[ui->dialog][zh],c->ink,2);
-    ui_draw_cell_text(ui,166,794,296,28,details[ui->dialog][zh],c->muted,2);
+    ui_draw_cell_text(ui,164,796,238,36,prompt,c->ink,2);
+    if (detail) ui_draw_cell_text(ui,166,794,296,28,detail,c->muted,2);
     ui_vg_fill_rrect(ui,488,359,304,82,17,c->active);
     ui_vg_stroke_rrect(ui,ok ? 484 : 164,355,312,90,21,3,c->active);
     ui_draw_cell_text(ui,168,472,400,31,zh ? u"取消" : u"Cancel",c->ink,2);
@@ -206,11 +209,16 @@ static void ui_render_full_osd(struct s5m2_ui_state *ui, const struct s5m2_ui_mg
     else if (start > n-6) start = n-6;
     u32 visible = n < 6 ? n : 6;
     int rows = visible < 3 ? 3 : (int)visible;
-    int preset = !picking && id == UI_QUALITY && n == 4;
+    int wide = 0;
     int top = 64;
     for (u32 k = 0; k < visible; ++k) {
         u32 i = start+k;
-        int end = preset ? 251 + 389*(int)k/3 : 64 + 576*((int)k+1)/rows;
+        struct ui_row row;
+        int have_row = !picking && !ui_get_row(ui,id,i,&row,ops);
+        /* A leading wide track has a 187 px row. Extra rows share the
+         * remaining space. On long lists use compact tracks throughout. */
+        if (have_row && !i && n <= 5) wide = row.segment == S5M2_OSD_WIDE;
+        int end = wide ? 251 + 389*(int)k/(rows-1) : 64 + 576*((int)k+1)/rows;
         int h = end-top, cy = top+h/2;
         int focus = ui->focus_pane == S5M2_UI_FOCUS_LIST && cursor == i;
         if (picking) {
@@ -220,11 +228,8 @@ static void ui_render_full_osd(struct s5m2_ui_state *ui, const struct s5m2_ui_mg
             }
             int current = i == choices.item.current_option;
             ui_draw_cell_text(ui,249,865,cy,31,choices.item.options[i],current ? c->ink : c->muted,0);
-            if (current) ui_icon(ui,IC_CHECK,907,cy,34,c->active,c->panel);
-        } else {
-            struct ui_row row;
-            if (!ui_get_row(ui,id,i,&row,ops)) ui_draw_row(ui,c,&row,top,h,focus,preset && !i);
-        }
+            if (current) ui_icon(ui,S5M2_ICON_CHECK,907,cy,34,c->active,c->panel);
+        } else if (have_row) ui_draw_row(ui,c,&row,top,h,focus,wide && !i);
         if (k+1 < visible) ui_vg_fill_rect(ui,249,end-1,678,1,c->line);
         top = end;
     }
@@ -246,6 +251,6 @@ static void ui_render_full_osd(struct s5m2_ui_state *ui, const struct s5m2_ui_mg
         ui_u16_append_hex(buf,&pos,96,ui->diag_actual,8);
         ui_draw_cell_text(ui,36,920,609,20,buf,c->panel,0);
     }
-    ui_draw_dialog(ui,c);
+    ui_draw_dialog(ui,c,ops);
 }
 #endif

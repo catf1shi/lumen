@@ -1834,6 +1834,250 @@
           }
         }
       ]
+    },
+    {
+      "tag": "v0.2.0-lumen-menu-rc3",
+      "title": "S5M2 Lumen 通用分类挂载与独立子页（Core ABI v11）",
+      "status": "qemu_verified",
+      "category": "fused",
+      "commit": "442cba0-dirty",
+      "base_nand_tag": null,
+      "summary": "三个界面插件统一通过 osd_mount 注册行组与子页。底包与 rc2 逐字节一致。原厂菜单升级、NAND 回读、冷启动、带卡恢复、无卡回退及独立测试插件的四分类交互和关机清理均通过。仅本地 QEMU 验证，未上真机。详见文档 150。",
+      "extra_notes": "## 本次改动\n\nCore ABI v11 增加通用四分类挂载接口。ISPCLEAN、FLSHFST 和 SHUTTER 分别提供处理预设、画质子页、闪光提速、连拍 HUD、快门声及录制时限入口。只注册页面的旧插件仍可从扩展进入。新增插件可单独构建，示例见仓库文档 150。\n\n## 使用范围\n\n本地 QEMU 验证归档。已有配套纯 L1 底座时仅需更新卡上的 LUMEN、ISPCLEAN、FLSHFST 和 SHUTTER。保留用户清单、音频和 A/B KV。其余四个插件与默认清单和 rc2 一致。压缩包中的九项只含 Core、七个插件和默认清单，不包含测试模块和快门声素材。\n\n55 张原有菜单帧均为中性灰阶，52 张与 rc2 完全一致，三张状态或诊断帧只变更了 ABI 版号。独立测试卡添加 CATTEST 后，沿用同一份 LUMEN 完成四个分类的 24 张菜单帧检查及关机表项清理。未发布，未进行真机验证。\n",
+      "stage_dir": "work/releases/v0.2.0-lumen-menu-rc3",
+      "staged_at": "2026-12-12T15:45:08Z",
+      "release_url": null,
+      "published_at": null,
+      "assets": [
+        {
+          "name": "S5M2_V38.BIN",
+          "source_path": "work/mount-abi11/S5M2_V38.BIN",
+          "size": 179207168,
+          "crc32": "0ae5ac53",
+          "sha256": "65e6e20a5a89442858b4df830c2a83c6a06b73421ba046e04fedf3b00278760b",
+          "meta": {
+            "kind": "upd",
+            "size": 179207168,
+            "crc32": "0ae5ac53",
+            "sha256": "65e6e20a5a89442858b4df830c2a83c6a06b73421ba046e04fedf3b00278760b",
+            "fw_version": "0x0380",
+            "fw_version_pair": "0x0380/0x0380",
+            "loader1_h1": "98c12d5173d481cb661128bda552a16c4d6ff450880569961fcf5cfbbbc574fd",
+            "loader1_stub": "optA-v7 (Playback + LVF, Self-Contained C SDHCI/FAT32, Zero BootROM)",
+            "changed_partitions": [
+              "loader1#1",
+              "compress_pr#6",
+              "eep_fix#18"
+            ],
+            "boot_guard": "real-hardware-pass"
+          }
+        },
+        {
+          "name": "LUMEN.LMD",
+          "source_path": "work/mount-abi11/modules/LUMEN.LMD",
+          "size": 89656,
+          "crc32": "d5769617",
+          "sha256": "e3dbc651f86b312241451a0183106694182a46df191b976e9ac742199ea911c3",
+          "meta": {
+            "kind": "lmod",
+            "size": 89656,
+            "crc32": "d5769617",
+            "sha256": "e3dbc651f86b312241451a0183106694182a46df191b976e9ac742199ea911c3",
+            "mod_name": "LUMEN",
+            "abi_ver": 1,
+            "flags": "0x01",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x102a00000",
+            "entry_off": "0x11e0",
+            "code_size": 89592,
+            "bss_size": 4784,
+            "hdr_crc32": "69bb0d98"
+          }
+        },
+        {
+          "name": "PS_MGR.LMD",
+          "source_path": "work/mount-abi11/modules/PS_MGR.LMD",
+          "size": 26476,
+          "crc32": "5dc7f4ea",
+          "sha256": "787d0842e2faf6c76ef08bfdd8480646d4151f4ea0c159e1a514aead5318b4ae",
+          "meta": {
+            "kind": "lmod",
+            "size": 26476,
+            "crc32": "5dc7f4ea",
+            "sha256": "787d0842e2faf6c76ef08bfdd8480646d4151f4ea0c159e1a514aead5318b4ae",
+            "mod_name": "PS_MGR",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 26280,
+            "bss_size": 87888,
+            "hdr_crc32": "35d82632"
+          }
+        },
+        {
+          "name": "LITE60.LMD",
+          "source_path": "work/mount-abi11/modules/LITE60.LMD",
+          "size": 7536,
+          "crc32": "952d1fa4",
+          "sha256": "26c3b73752f5c6b712c5155a6469b831365be81b3cef4f372b06923f069a315b",
+          "meta": {
+            "kind": "lmod",
+            "size": 7536,
+            "crc32": "952d1fa4",
+            "sha256": "26c3b73752f5c6b712c5155a6469b831365be81b3cef4f372b06923f069a315b",
+            "mod_name": "LITE60",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 7472,
+            "bss_size": 10534,
+            "hdr_crc32": "a98b5713"
+          }
+        },
+        {
+          "name": "CINEA2.LMD",
+          "source_path": "work/mount-abi11/modules/CINEA2.LMD",
+          "size": 66544,
+          "crc32": "839601c2",
+          "sha256": "b68c39079366fd281dc6972154d49d532ed71f468ed8586b3cda4e0efc2bc1b6",
+          "meta": {
+            "kind": "lmod",
+            "size": 66544,
+            "crc32": "839601c2",
+            "sha256": "b68c39079366fd281dc6972154d49d532ed71f468ed8586b3cda4e0efc2bc1b6",
+            "mod_name": "CINEA2",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 66424,
+            "bss_size": 12,
+            "hdr_crc32": "696ead57"
+          }
+        },
+        {
+          "name": "LOGC3.LMD",
+          "source_path": "work/mount-abi11/modules/LOGC3.LMD",
+          "size": 65300,
+          "crc32": "270ba11b",
+          "sha256": "3c1bf58bd9a1a9411d2813768d30126089a26add0c32d746d216f33c5202f12d",
+          "meta": {
+            "kind": "lmod",
+            "size": 65300,
+            "crc32": "270ba11b",
+            "sha256": "3c1bf58bd9a1a9411d2813768d30126089a26add0c32d746d216f33c5202f12d",
+            "mod_name": "LOGC3",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 65200,
+            "bss_size": 12,
+            "hdr_crc32": "0c5ced31"
+          }
+        },
+        {
+          "name": "SHUTTER.LMD",
+          "source_path": "work/mount-abi11/modules/SHUTTER.LMD",
+          "size": 6520,
+          "crc32": "f9ede066",
+          "sha256": "232303be39d95c86f84ab5ba51a507322d698412d8b379ca748f0250b212cb3d",
+          "meta": {
+            "kind": "lmod",
+            "size": 6520,
+            "crc32": "f9ede066",
+            "sha256": "232303be39d95c86f84ab5ba51a507322d698412d8b379ca748f0250b212cb3d",
+            "mod_name": "SHUTTER",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 6400,
+            "bss_size": 3648,
+            "hdr_crc32": "6ea93153"
+          }
+        },
+        {
+          "name": "FLSHFST.LMD",
+          "source_path": "work/mount-abi11/modules/FLSHFST.LMD",
+          "size": 14600,
+          "crc32": "a9e3e40a",
+          "sha256": "1edfc9504d2739c097fd76ba570c8a9eacd47befbc58e11a6ceb7b5dd5d3727a",
+          "meta": {
+            "kind": "lmod",
+            "size": 14600,
+            "crc32": "a9e3e40a",
+            "sha256": "1edfc9504d2739c097fd76ba570c8a9eacd47befbc58e11a6ceb7b5dd5d3727a",
+            "mod_name": "FLSHFST",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x360",
+            "code_size": 14064,
+            "bss_size": 408,
+            "hdr_crc32": "63458d1a"
+          }
+        },
+        {
+          "name": "ISPCLEAN.LMD",
+          "source_path": "work/mount-abi11/modules/ISPCLEAN.LMD",
+          "size": 13656,
+          "crc32": "d7a59c7f",
+          "sha256": "024b118676d2849dc4d62d2721d40f09cb6a16954e6f2026109c28d03a8ada0d",
+          "meta": {
+            "kind": "lmod",
+            "size": 13656,
+            "crc32": "d7a59c7f",
+            "sha256": "024b118676d2849dc4d62d2721d40f09cb6a16954e6f2026109c28d03a8ada0d",
+            "mod_name": "ISPCLEAN",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 13056,
+            "bss_size": 220,
+            "hdr_crc32": "1f4c6be4"
+          }
+        },
+        {
+          "name": "Lumen-Menu-SD.zip",
+          "source_path": "bundle:v0.2.0-lumen-menu-rc3/Lumen-Menu-SD.zip",
+          "size": 165522,
+          "crc32": "8defb42f",
+          "sha256": "b4e36e289ef3b8c0bfb0a786947061cf44db0978db58cf85ea550e3941863746",
+          "meta": {
+            "kind": "zip",
+            "entries": [
+              "LUMIX/LUMEN.LMD",
+              "LUMIX/MODS/CINEA2.LMD",
+              "LUMIX/MODS/FLSHFST.LMD",
+              "LUMIX/MODS/ISPCLEAN.LMD",
+              "LUMIX/MODS/LIST.TXT",
+              "LUMIX/MODS/LITE60.LMD",
+              "LUMIX/MODS/LOGC3.LMD",
+              "LUMIX/MODS/PS_MGR.LMD",
+              "LUMIX/MODS/SHUTTER.LMD"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

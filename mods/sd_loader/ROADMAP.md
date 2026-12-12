@@ -1,6 +1,6 @@
 # `sd_loader` 插件化架构演进路线图（S5M2 V3.7）
 
-> 机内菜单现行实现见 [Lumen 四分类与 Core ABI v10](../../docs/02-plugin-arch/150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v10.md)。下文按当时的阶段记录设计和实测。
+> 机内菜单现行实现见 [Lumen 四分类与 Core ABI v11](../../docs/02-plugin-arch/150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v11.md)。下文按当时的阶段记录设计和实测。
 
 > **日期**：2026-12-10  
 > **目标机型**：Panasonic LUMIX DC-S5M2 V3.7（`MC8223` / `0x0374`）  

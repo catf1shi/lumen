@@ -57,7 +57,7 @@
 #define S5M2_OWNER_CORE      0xFEu
 
 #define S5M2_CORE_API_MAGIC 0x43415049u /* "CAPI" */
-#define S5M2_CORE_API_VER   10u
+#define S5M2_CORE_API_VER   11u
 #define S5M2_CORE_MAX_PLUGINS 16u
 #define S5M2_CORE_MAX_GSETS   64u
 #define S5M2_CORE_MAX_SERVICES 16u
@@ -68,16 +68,54 @@
 #define S5M2_OSD_ACT_QUICK    2u
 #define S5M2_OSD_ACT_RESET    3u
 #define S5M2_OSD_ACT_RESET_PAGE 4u /* keep independently placed settings */
-#define S5M2_OSD_ACT_MODE_CHANGED 5u /* opt-in ISP mode edge, outside rendering */
+#define S5M2_OSD_ACT_MODE_CHANGED 5u /* opt-in mode edge, outside rendering */
 
-/* ABI v10. A plugin owns its callbacks and row numbers. A placement routes
- * one row or a contiguous group into the camera's fixed navigation tree. */
-enum s5m2_osd_target {
-    S5M2_OSD_PRESET, S5M2_OSD_BASIC, S5M2_OSD_ADVANCED, S5M2_OSD_KEEP,
-    S5M2_OSD_FLASH, S5M2_OSD_SOUND, S5M2_OSD_LIMIT, S5M2_OSD_BURST,
-    S5M2_OSD_TARGET_COUNT
+/* ABI v11. The four categories are fixed. Display order is local to the
+ * category, ascending, with ties allowed (owner, then declaration order).
+ * No page, row index, title or order value is reserved for any provider. */
+enum s5m2_osd_category {
+    S5M2_OSD_QUALITY, S5M2_OSD_SHOOT, S5M2_OSD_DISPLAY, S5M2_OSD_EXTENSIONS,
+    S5M2_OSD_CATEGORY_COUNT
 };
-struct s5m2_osd_placement { u8 target, first, count; };
+enum s5m2_osd_icon {
+    S5M2_ICON_NONE, S5M2_ICON_IRIS, S5M2_ICON_CAMERA, S5M2_ICON_DISPLAY, S5M2_ICON_GRID,
+    S5M2_ICON_ADJUST, S5M2_ICON_BASIC, S5M2_ICON_CHIP, S5M2_ICON_SHIELD, S5M2_ICON_FLASH,
+    S5M2_ICON_SOUND, S5M2_ICON_TIMER, S5M2_ICON_SPEED, S5M2_ICON_LINK, S5M2_ICON_BURST,
+    S5M2_ICON_THEME, S5M2_ICON_CARD, S5M2_ICON_PULSE, S5M2_ICON_RESET, S5M2_ICON_POWER,
+    S5M2_ICON_LOCK, S5M2_ICON_COLOR, S5M2_ICON_VIDEO, S5M2_ICON_BACK, S5M2_ICON_RIGHT,
+    S5M2_ICON_DOWN, S5M2_ICON_CHECK, S5M2_ICON_BRAND, S5M2_ICON_COUNT
+};
+enum s5m2_osd_mount_kind { S5M2_OSD_INLINE, S5M2_OSD_SUBPAGE };
+enum s5m2_osd_summary {
+    S5M2_OSD_SUMMARY_NONE, S5M2_OSD_SUMMARY_VALUE, /* first row's live value */
+    S5M2_OSD_SUMMARY_METER                       /* count active children */
+};
+enum s5m2_osd_layout { S5M2_OSD_AUTO, S5M2_OSD_SEGMENTS, S5M2_OSD_WIDE };
+#define S5M2_OSD_MODE_EDGE  1u /* call on_action(first, MODE_CHANGED) once per owner */
+#define S5M2_OSD_HEADING    2u /* use the provider's tab_title as category heading */
+#define S5M2_OSD_MAX_MOUNTS 12u /* per registered page */
+#define S5M2_OSD_MAX_ROWS   255u /* per category or mounted subpage */
+
+struct s5m2_osd_row_style {
+    u8 icon, layout;
+};
+struct s5m2_osd_reset {
+    const u16 *prompt[2], *detail[2]; /* English, Chinese (optional) */
+};
+struct s5m2_osd_mount {
+    u8 category, kind;
+    u16 order, first, count;  /* contiguous range in the owner's registered page */
+    u8 icon, layout;          /* entry icon / default inline style */
+    u8 summary, flags;
+    u8 disabled_kind;         /* INFO or TOGGLE when a dependency is absent */
+    u16 style_count;          /* zero, or count styles indexed relative to first */
+    const struct s5m2_osd_row_style *styles;
+    const u16 *title[2];      /* subpage title or optional single-row override */
+    const u16 *note[2];       /* optional second line on the category row */
+    const struct s5m2_osd_reset *reset; /* DISP on subpage, or category for inline */
+    const char *requires_plugin; /* optional lowercase file stem, checked in ledger */
+};
+
 /* on_action(row, SELECT + index) commits one candidate. */
 #define S5M2_OSD_ACT_SELECT   0x100u
 #define S5M2_OSD_VAL_INFO     0u
@@ -275,6 +313,8 @@ struct s5m2_osd_hud_desc {
 
 typedef void (*s5m2_deinit_fn)(u32 reason);
 
+struct s5m2_osd_placement; /* opaque, retired v10 ABI */
+
 struct s5m2_core_api {
     u32 magic;          /* S5M2_CORE_API_MAGIC */
     u32 api_ver;        /* S5M2_CORE_API_VER */
@@ -347,8 +387,13 @@ struct s5m2_core_api {
     int   (*osd_is_open)(void);
     void  (*osd_set_open)(int open);
 
-    /* ABI v10, appended. Call after osd_register_page in mod_main. */
+    /* Reserved v10 offset. Old binaries retain their registered page. */
     int   (*osd_place_rows)(const struct s5m2_osd_placement *items, u32 count);
+
+    /* ABI v11. After osd_register_page in mod_main. Replace all mounts of
+     * this owner together. Descriptors are copied, referenced data must stay
+     * immutable and resident until unload. (NULL, 0) restores Extensions. */
+    int   (*osd_mount)(const struct s5m2_osd_mount *items, u32 count);
 };
 
 typedef int (*s5m2_plugin_entry_fn)(const struct s5m2_core_api *api);

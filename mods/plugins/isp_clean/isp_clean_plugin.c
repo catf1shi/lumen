@@ -550,6 +550,27 @@ static const struct s5m2_osd_hud_desc k_isp_hud = {
     .format_hud = isp_hud_format,
 };
 
+static const struct s5m2_osd_reset processing_reset = {
+    .prompt = {u"Reset processing?",u"重置画质处理？"},
+    .detail = {u"Keep the recording time limit setting",u"恢复原厂处理，保留录制时限设置"}
+};
+
+static const struct s5m2_osd_mount isp_menu[] = {
+    {.category=S5M2_OSD_QUALITY, .order=100, .first=0, .count=1,
+     .icon=S5M2_ICON_ADJUST, .layout=S5M2_OSD_WIDE, .flags=S5M2_OSD_HEADING,
+     .reset=&processing_reset},
+    {.category=S5M2_OSD_QUALITY, .order=200, .kind=S5M2_OSD_SUBPAGE, .first=2, .count=5,
+     .icon=S5M2_ICON_BASIC, .title={u"Basic processing",u"基础处理"},
+     .summary=S5M2_OSD_SUMMARY_METER},
+    {.category=S5M2_OSD_QUALITY, .order=300, .kind=S5M2_OSD_SUBPAGE, .first=7, .count=5,
+     .icon=S5M2_ICON_CHIP, .title={u"Advanced processing",u"进阶处理"},
+     .summary=S5M2_OSD_SUMMARY_METER},
+    {.category=S5M2_OSD_QUALITY, .order=400, .first=1, .count=1,
+     .icon=S5M2_ICON_SHIELD, .flags=S5M2_OSD_MODE_EDGE},
+    {.category=S5M2_OSD_SHOOT, .order=300, .first=12, .count=1, .icon=S5M2_ICON_TIMER,
+     .title={u"Remove 6K time limit",u"解除 6K 录制时限"}, .note={u"5.9K / 6K  25p, 30p"}}
+};
+
 int mod_main(const struct s5m2_core_api *api)
 {
     u32 kv_mask = 0u, kv_reas = 1u, i;
@@ -583,13 +604,8 @@ int mod_main(const struct s5m2_core_api *api)
         return -2;
     if (api->osd_register_page && api->osd_register_page(&s_isp_page) != 0)
         return -3;
-    if (api->api_ver >= 10 && api->osd_place_rows) {
-        static const struct s5m2_osd_placement places[] = {
-            {S5M2_OSD_PRESET,0,1}, {S5M2_OSD_KEEP,1,1},
-            {S5M2_OSD_BASIC,2,5}, {S5M2_OSD_ADVANCED,7,5}, {S5M2_OSD_LIMIT,12,1}
-        };
-        if (api->osd_place_rows(places, sizeof(places)/sizeof(places[0]))) return -5;
-    }
+    if (api->api_ver >= 11 && api->osd_mount &&
+        api->osd_mount(isp_menu,sizeof(isp_menu)/sizeof(isp_menu[0]))) return -5;
     if (api->osd_register_hud && api->osd_register_hud(&k_isp_hud) != 0)
         return -4;
 

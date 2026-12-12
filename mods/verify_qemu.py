@@ -486,11 +486,18 @@ class LumenProbe:
     """QMP button input, S5UI telemetry and real LCD frames. No guest writes."""
 
     UI = 0x402C00000
+    # v11 enum ui_screen. Mount IDs are offsets in the sorted tree of
+    # this SD fixture, independent of L3 load order and translated text.
+    MODULES, GUARD, STATUS = 4, 5, 6
+    MOUNT = 7 + 8  # UI_PLUGIN + S5M2_OSD_MAX_PAGES
+    BASIC, ADVANCED, FLASH = MOUNT + 1, MOUNT + 2, MOUNT + 4
     LIMIT = 0x41CF7F9B4
     NR = 0x41DA61544
 
     def __init__(self, cam, menu, out):
         self.cam, self.menu, self.out = cam, menu, out
+        self.rows = {0: 4, 1: 3, 2: 2, 3: 4, self.BASIC: 5, self.ADVANCED: 5,
+                     self.FLASH: 5, self.MODULES: 6}
 
     def state(self):
         pane, tab, row = self.cam.words(self.UI + 32, 3)
@@ -511,7 +518,7 @@ class LumenProbe:
                 elif not pane:
                     field, target = 0, (tab + step) % 4
                 else:
-                    n = {0: 4, 1: 3, 2: 2, 3: 4, 4: 5, 5: 5, 6: 5, 7: 6}[page or tab]
+                    n = self.rows[page or tab]
                     field, target = 2, (row + step) % n
             for attempt in range(4):
                 # MENU/SET has a separate scan cycle from the ADC d-pad.
@@ -563,10 +570,15 @@ class LumenProbe:
         return raw
 
     def tab(self, target):
-        if self.state()[1]:
+        # A release packet can increment keys_intercepted without the BACK
+        # press reaching the camera. Check the pane before moving a category.
+        for _ in range(4):
+            _, page, _, pane, picker, _, dialog, *_ = self.state()
+            assert not picker and not dialog, self.state()
+            if not page and not pane:
+                break
             self.press("esc")
-        if self.state()[3]:
-            self.press("esc")
+        assert not self.state()[1] and not self.state()[3], self.state()
         self.press(*(["down"]*((target-self.state()[0]) % 4)))
         self.expect(target, 0)
         # SET is edge-triggered. Holding RIGHT can also enter the
@@ -592,6 +604,27 @@ class LumenProbe:
         actual, = self.cam.words(where, 1)
         assert actual == expected, f"{where:#x} = {actual:#x}, expected {expected:#x}"
 
+    def check_mount_tables(self, owner, powered_off=False):
+        """Check CATTEST's actual registration and the absence of stale pointers on shutdown."""
+        # Table boundaries and slot strides are asserted in test_plugin_arch.py.
+        pages, mounts, tree_count = 200, 67336, 74536
+        counts = self.cam.words(self.UI + 64, 2)
+        indexed, = self.cam.words(self.UI + tree_count, 1)
+        if powered_off:
+            assert counts == [0, 0] and indexed == 0, (counts, indexed)
+            for name, start, size in (("pages_huds", pages, 640), ("mounts", mounts, 6976)):
+                dest = self.out / f"_post_{name}.bin"
+                self.cam.command("pmemsave", val=self.UI + start, size=size, filename=str(dest))
+                assert dest.read_bytes() == bytes(size), f"stale {name} after power-off"
+            print("  [Lumen tables] pages, HUDs and mounts cleared", flush=True)
+            return
+        slots = [self.cam.words(self.UI + pages + i*64, 2) for i in range(8)]
+        sizes = [self.cam.words(self.UI + mounts + i*872, 1)[0] for i in range(8)]
+        assert slots.count([owner, 1]) == 1 and sizes[slots.index([owner, 1])] == 8, (slots, sizes)
+        assert counts[0] == sum(active for _, active in slots)
+        assert indexed >= sum(sizes), (indexed, sizes)  # May include offline labels.
+        print(f"  [Lumen tables] CATTEST owner={owner} mounts={sizes} indexed={indexed}", flush=True)
+
     def set_switch(self, key, where, expected):
         # The two direction keys are idempotent on a switch. Require the
         # selected row to remain unchanged and check the actual RAM site.
@@ -605,12 +638,12 @@ class LumenProbe:
 
     def exercise(self, args):
         self.press("down", "ret")
-        self.expect(0, 4, 0)
+        self.expect(0, self.BASIC, 0)
         self.set_switch("left", self.NR, 0x39400023)
         self.shot("17a-basic")
         self.set_switch("right", self.NR, 0x52800023)
         self.press("esc", "down", "ret")
-        self.expect(0, 5, 0)
+        self.expect(0, self.ADVANCED, 0)
         self.set_switch("right", 0x41DA61254, 0x52800002)
         self.shot("17b-advanced")
         self.set_switch("left", 0x41DA61254, 0x39400022)
@@ -623,17 +656,17 @@ class LumenProbe:
             self.expect(1, 0, 0)
             self.shot("17c-shoot")
             self.press("right")
-            self.open_picker(1, 6, 0, 0)
+            self.open_picker(1, self.FLASH, 0, 0)
             self.press("down", "ret")
-            self.expect(1, 6, 0, 1, 0, 1)
+            self.expect(1, self.FLASH, 0, 1, 0, 1)
             self.press("down", "left", "right", "down", "left", "right",
                        "down", "left", "right", "down")
-            self.open_picker(1, 6, 4, 0)
+            self.open_picker(1, self.FLASH, 4, 0)
             self.press("down", "down")
-            self.expect(1, 6, 4, 1, 1, 2)
+            self.expect(1, self.FLASH, 4, 1, 1, 2)
             self.shot("17d-refresh")
             self.press("ret")
-            self.open_picker(1, 6, 4, 2)
+            self.open_picker(1, self.FLASH, 4, 2)
             self.press("esc", "d")
             assert self.state()[6:8] == (2, 0)
             self.press("esc")
@@ -678,11 +711,11 @@ class LumenProbe:
         self.tab(3)
         self.shot("18b-extensions")
         self.press("ret")
-        self.expect(3, 7)
+        self.expect(3, self.MODULES)
         self.shot("18c-plugins")
         if args.shutter_menu:
             self.press("down", "down", "down", "down", "ret")
-            self.expect(3, 7, 4)
+            self.expect(3, self.MODULES, 4)
             self.shot("18d-pending")
             self.press("d", "right")
             assert self.state()[6:8] == (4, 1)
@@ -690,10 +723,10 @@ class LumenProbe:
             self.press("esc", "ret", "d")
             assert self.state()[6] == 0
         self.press("esc", "down", "ret")
-        self.expect(3, 8)
+        self.expect(3, self.GUARD)
         self.shot("18f-guard")
         self.press("esc", "down", "ret")
-        self.expect(3, 9)
+        self.expect(3, self.STATUS)
         self.shot("18g-status")
         frames, = self.cam.words(self.UI+52, 1)
         self.press("d")
@@ -735,9 +768,9 @@ class LumenProbe:
         self.tab(1)
         self.shot("03-boot2a-shooting")
         self.press("ret")
-        self.open_picker(1, 6, 0, 1)
+        self.open_picker(1, self.FLASH, 0, 1)
         self.press("esc", "up")
-        self.open_picker(1, 6, 4, 2)
+        self.open_picker(1, self.FLASH, 4, 2)
         self.press("esc")
         self.shot("04-boot2a-flash")
         self.tab(2)
@@ -775,7 +808,7 @@ class LumenProbe:
         assert self.state()[8] == 1
         self.tab(1)
         self.press("down", "ret")
-        self.expect(1, 6, 0)
+        self.expect(1, self.FLASH, 0)
         self.press("d", "right", "ret")
         assert self.state()[-1] == 1
         self.shot("reset-flash")
@@ -792,7 +825,7 @@ class LumenProbe:
         self.shot("display-after-reset")
         self.tab(3)
         self.press("down", "ret", "down", "down", "down", "down", "ret")
-        self.expect(3, 7, 4)
+        self.expect(3, self.MODULES, 4)
         self.shot("pending")
         self.press("d", "right")
         assert self.state()[6:8] == (4, 1)
@@ -817,14 +850,14 @@ class LumenProbe:
         for _ in range(3):
             self.expect(3, 0, 0, 1, 0)
             self.press("ret")
-            if self.state()[1] == 7:
+            if self.state()[1] == self.MODULES:
                 break
-        self.expect(3, 7, 0, 1, 0)
+        self.expect(3, self.MODULES, 0, 1, 0)
         self.press("down", "down", "down", "down")
-        self.expect(3, 7, 4, 1, 0)
+        self.expect(3, self.MODULES, 4, 1, 0)
         self.shot("plugin-disabled")
         self.press("right")
-        self.expect(3, 7, 4, 1, 0)
+        self.expect(3, self.MODULES, 4, 1, 0)
         self.shot("pending-enable")
         self.tab(2)
         self.expect(2, 0, 1)
@@ -834,22 +867,67 @@ class LumenProbe:
         assert pending[first_row] != disabled[first_row], "missing HUD restart hint"
         self.press("tab")
 
+    def category_plugin(self):
+        """Seven production plugins plus the standalone CATTEST.LMD fixture."""
+        # A cold start may still be leaving the native menu when Q is sent.
+        # The default tab/row also reads (0, 0) while Lumen is closed.
+        if self.cam.words(self.UI + 16, 1) == [0]:
+            self.press("tab")
+        self.assert_word(self.UI + 16, 1)
+        # Sorted mounts per tab: 2 test groups followed by 4/3/1/0 production
+        # groups. Extensions keeps the four Core actions above the test rows.
+        self.rows = {0: 7, 1: 6, 2: 5, 3: 7}
+        entry = self.MOUNT + 1
+        for tab, production in enumerate((4, 3, 1, 0)):
+            self.rows[entry] = 8
+            base = 4 if tab == 3 else 0
+            if tab:
+                self.tab(tab)
+            self.press(*(["down"] * base))
+            self.expect(tab, 0, base, 1)
+            self.press("right", "down", "right", "down")
+            self.expect(tab, 0, base+2, 1)
+            before = self.shot(f"mount-{tab}-inline")
+            self.press("ret")
+            self.open_picker(tab, entry, 0, 0)
+            self.press(*(["down"] * 7))
+            self.expect(tab, entry, 0, 1, 1, 7)
+            self.shot(f"mount-{tab}-options")
+            self.press("ret", "esc")
+            self.expect(tab, 0, base+2, 1, 0)
+            after = self.shot(f"mount-{tab}-summary")
+            assert before != after, "subpage summary did not update"
+            self.press("ret", "up", "right")
+            self.expect(tab, entry, 7, 1)
+            self.shot(f"mount-{tab}-scrolled")
+            self.press("d")
+            assert self.state()[6:8] == (2, 0)
+            self.shot(f"mount-{tab}-confirm")
+            self.press("right", "ret")
+            assert self.state()[-1] == 1
+            self.press("esc")
+            self.expect(tab, 0, base+2, 1)
+            assert self.shot(f"mount-{tab}-reset") == before, "reset leaked into inline group"
+            entry += 2 + production
+        self.press("tab")
+        self.assert_word(self.UI+16, 0)
+
     def preview(self):
         self.expect(0, 0, 0, 1)
         self.shot("02-quality")
         self.press("down", "ret")
-        self.expect(0, 4)
+        self.expect(0, self.BASIC)
         self.shot("03-basic")
         self.press("esc", "down", "ret")
-        self.expect(0, 5)
+        self.expect(0, self.ADVANCED)
         self.shot("04-advanced")
         self.tab(1)
         self.shot("05-shoot")
         self.press("ret")
-        self.expect(1, 6)
+        self.expect(1, self.FLASH)
         self.shot("06-flash")
         self.press("up", "ret")
-        self.expect(1, 6, 4, 1, 1)
+        self.expect(1, self.FLASH, 4, 1, 1)
         self.shot("07-refresh")
         self.press("esc", "esc", "down", "ret")
         self.expect(1, 0, 1, 1, 1)
@@ -866,13 +944,13 @@ class LumenProbe:
         self.tab(3)
         self.shot("11-extensions")
         self.press("ret")
-        self.expect(3, 7)
+        self.expect(3, self.MODULES)
         self.shot("12-plugins")
         self.press("esc", "down", "ret")
-        self.expect(3, 8)
+        self.expect(3, self.GUARD)
         self.shot("13-guard")
         self.press("esc", "down", "ret")
-        self.expect(3, 9)
+        self.expect(3, self.STATUS)
         self.shot("14-status")
         self.press("esc", "down", "ret")
         assert self.state()[6:8] == (3, 0)
@@ -1066,6 +1144,8 @@ def cmd_coldboot(args) -> int:
                             probe.reset_disable()
                         elif args.lumen_scenario == "missing-flash":
                             probe.missing_flash()
+                        elif args.lumen_scenario == "category-plugin":
+                            probe.category_plugin()
                         else:
                             probe.preview()
                         print("STANDALONE PREVIEW PASSED!", flush=True)
@@ -2265,6 +2345,8 @@ def cmd_coldboot(args) -> int:
                         if args.lumen_scenario == "missing-flash":
                             assert (cw[3], cw[4], cw[5]) == (7, 6, 0)
                             assert [name for name, _, _ in records].count("FLSHFST.LMD") == 1
+                        if args.lumen_scenario == "category-plugin":
+                            assert cw[3:6] == (8, 8, 0) and "CATTEST.LMD" in core_loaded_names
                         if args.shutter_raw:
                             assert "SHUTTER.LMD" in core_loaded_names
                             check_shutter_pcm(cam, out, args.shutter_raw, False)
@@ -2432,6 +2514,9 @@ def cmd_coldboot(args) -> int:
                         assert args.core_ledger_pa is not None, "--test-poweroff requires --core-ledger-pa"
                         assert args.heap_meta_pa is not None, "--test-poweroff requires --heap-meta-pa"
                         assert args.lmod_state_pa is not None, "--test-poweroff requires --lmod-state-pa"
+                        if "CATTEST.LMD" in core_loaded_names:
+                            cat_owner = next(i for i, rec in enumerate(records) if rec[0] == "CATTEST.LMD")
+                            LumenProbe(cam, menu, out).check_mount_tables(cat_owner)
 
                         # Switch back to 4K 60p (0x01F9) before shutdown if not already active
                         if not args.lmod_only:
@@ -2650,6 +2735,8 @@ def cmd_coldboot(args) -> int:
 
                         if args.shutter_raw:
                             check_shutter_pcm(cam, out, args.shutter_raw, True)
+                        if "CATTEST.LMD" in core_loaded_names:
+                            LumenProbe(cam, menu, out).check_mount_tables(cat_owner, powered_off=True)
                         has_heapts = "HEAPTS.LMD" in core_loaded_names
                         if has_heapts:
                             # Verify HEAPTS on_deinit wrote 'PREF' (+0x0C) and 'DEIN' + reason=1 (+0x00..0x08) to persist_va
@@ -2892,8 +2979,8 @@ def main(argv=None) -> int:
                         help="expected Photo Style ID (0x1D Cinelike A2 or 0x1F ARRI LogC3) for --expect-restored / --test-poweroff")
     p_cold.add_argument("--preview-tabs", action="store_true",
                         help="capture Lumen navigation with a saved Q binding on a test card")
-    p_cold.add_argument("--lumen-scenario", choices=("reset-disable", "missing-flash"),
-                        help="Exercise reset and plugin dependencies on a disposable copy of a configured SD")
+    p_cold.add_argument("--lumen-scenario", choices=("reset-disable", "missing-flash", "category-plugin"),
+                        help="Exercise reset, dependencies or the CATTEST fixture on a disposable configured SD")
     p_cold.add_argument("--verify-lumen-restore", action="store_true",
                         help="Verify dark theme, Flash Fast, 6K and Burst HUD after the full menu run")
     p_cold.add_argument("--lumen-zh", action="store_true",
