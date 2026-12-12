@@ -3,121 +3,92 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#101113">
-  <title>Lumen · 机内菜单</title>
+  <meta name="theme-color" content="#f2f3f5">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; font-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; style-src 'self' 'unsafe-inline'">
+  <title>Lumen 机内菜单</title>
   <link rel="icon" href="assets/iris.svg" type="image/svg+xml">
-  <link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/notosanssc.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
-  <script type="module" src="main.js"></script>
+  <script type="module" src="main.js" blocking="render"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="color" viewBox="0 0 24 24">
-      <circle cx="12" cy="8" r="5.7"/><circle cx="7.3" cy="15.4" r="5.7"/><circle cx="16.7" cy="15.4" r="5.7"/>
+      <circle cx="12" cy="8.2" r="5.9"/><circle cx="7.5" cy="15.6" r="5.9"/><circle cx="16.5" cy="15.6" r="5.9"/>
     </symbol>
-    <symbol id="film" viewBox="0 0 24 24">
-      <rect x="2" y="5" width="13.7" height="14" rx="2.7"/><path d="m15.7 10 5.25-3.1q1.05-.6 1.05.6v9q0 1.2-1.05.6L15.7 14"/>
+    <symbol id="video" viewBox="0 0 24 24">
+      <rect x="1.6" y="5" width="14.5" height="14" rx="2.6"/><path d="M16.1 10.1 21 6.9q1.3-.8 1.3.7v8.8q0 1.5-1.3.7l-4.9-3.2"/>
     </symbol>
     <symbol id="layers" viewBox="0 0 24 24">
-      <path d="m12 2 10 5.3-10 5.2L2 7.3 12 2ZM2 12l10 5.2L22 12M2 16.6l10 5.2 10-5.2"/>
+      <circle cx="12" cy="12" r="9.9"/>
+      <path d="M2.7 8.54H14M10.36 2.24 16 12m3.63-6.31L14 15.46m7.3 0H10m3.64 6.3L8 12m-3.63 6.31L10 8.54"/>
     </symbol>
-    <symbol id="bolt" viewBox="0 0 24 24"><path d="M14.2 1.8 4.3 13.6h7L9.8 22.2 20 10.3h-7z"/></symbol>
-    <symbol id="sound" viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-16v20m4-14v8m4-11v14m4-9v4"/></symbol>
-    <symbol id="system" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="3.35"/>
-      <path d="m9.8 3.8.7-2h3l.7 2 2 .85 2-.96 2.1 2.1-.96 2 .85 2 2 .7v3l-2 .7-.85 2 .96 2-2.1 2.1-2-.96-2 .85-.7 2h-3l-.7-2-2-.85-2 .96-2.1-2.1.96-2-.85-2-2-.7v-3l2-.7.85-2-.96-2 2.1-2.1 2 .96z"/>
+    <symbol id="shoot" viewBox="0 0 24 24">
+      <path d="M4 6.5h2.7l1.7-3h7.2l1.7 3H20a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1-2.5 2.5H4A2.5 2.5 0 0 1 1.5 18V9A2.5 2.5 0 0 1 4 6.5Z"/>
+      <circle cx="12" cy="13" r="4.3"/>
     </symbol>
+    <symbol id="extensions" viewBox="0 0 24 24">
+      <rect x="2.5" y="2.5" width="7.5" height="7.5" rx="1.5"/><rect x="14" y="2.5" width="7.5" height="7.5" rx="1.5"/>
+      <rect x="2.5" y="14" width="7.5" height="7.5" rx="1.5"/><path d="M14 17.75h7.5M17.75 14v7.5"/>
+    </symbol>
+    <symbol id="basic" viewBox="0 0 24 24">
+      <path d="m12 2 10 5-10 5L2 7ZM2 12l10 5 10-5M2 17l10 5 10-5"/>
+    </symbol>
+    <symbol id="chip" viewBox="0 0 24 24">
+      <rect x="4.5" y="4.5" width="15" height="15" rx="2.5"/><rect x="9" y="9" width="6" height="6" rx="1"/>
+      <path d="M9 2v2m6-2v2M9 20v2m6-2v2M2 9h2m-2 6h2m16-6h2m-2 6h2"/>
+    </symbol>
+    <symbol id="burst" viewBox="0 0 24 24">
+      <path d="M3 8.5V5a2 2 0 0 1 2-2h3.5m7 0H19a2 2 0 0 1 2 2v3.5M3 15.5V19a2 2 0 0 0 2 2h3.5m7 0H19a2 2 0 0 0 2-2v-3.5M7 15v-4m5 4V7m5 8V9"/>
+    </symbol>
+    <symbol id="theme" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9.5"/><path d="M12 2.5a9.5 9.5 0 0 0 0 19Z" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="pulse" viewBox="0 0 24 24"><path d="M1.5 12h5L10 3l4 18 3.5-9h5"/></symbol>
+    <symbol id="flash" viewBox="0 0 24 24"><path d="M14.7 1.8 4.2 13.7h7.2L9.5 22.2 20 10.3h-7.2Z"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-16v20m4-14v8m4-11v14m4-9v4" stroke-width="2"/></symbol>
     <symbol id="card" viewBox="0 0 24 24">
-      <path d="M19.5 20a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 20V8l5.5-5.5h8A1.5 1.5 0 0 1 19.5 4v16ZM10 6v3m3-3v3m3-3v3"/>
+      <path d="M20 20a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20V8l5.5-5.5h9A1.5 1.5 0 0 1 20 4ZM10 6v3m3.3-3v3m3.3-3v3"/>
     </symbol>
     <symbol id="protect" viewBox="0 0 24 24"><path d="M12 2q4 2.6 8.3 3v6q0 7-8.3 11-8.3-4-8.3-11V5q4.3-.4 8.3-3Z"/><path d="m8.5 11.8 2.5 2.5 4.8-5"/></symbol>
     <symbol id="expand" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></symbol>
-    <symbol id="shrink" viewBox="0 0 24 24"><path d="M3 9h6V3m12 6h-6V3M9 21v-6H3m12 6v-6h6"/></symbol>
-    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.7" r="1.1" fill="currentColor" stroke="none"/></symbol>
-    <symbol id="check" viewBox="0 0 24 24"><path d="m4.8 12.4 4.7 4.7 9.7-10.2" stroke-width="2.4"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M3 9h6V3m12 6h-6V3M3 15h6v6m12-6h-6v6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4.5 12.4 5 5 10-10.6" stroke-width="2.5"/></symbol>
     <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
-    <symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
     <symbol id="back" viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h18"/></symbol>
-    <symbol id="compare" viewBox="0 0 24 24">
-      <path d="M12 2v20M9 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h5m6-14h5a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5z"/>
-      <path d="M15 6h6v12h-6z" fill="currentColor" stroke="none"/>
-    </symbol>
-    <symbol id="finder" viewBox="0 0 24 24">
-      <path d="M3 8V5a1 1 0 0 1 1-1h4m8 0h4a1 1 0 0 1 1 1v3M3 16v3a1 1 0 0 0 1 1h4m8 0h4a1 1 0 0 0 1-1v-3"/><circle cx="12" cy="12" r="3.5"/>
-    </symbol>
-    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a8.75 8.75 0 1 1 1.9 8"/></symbol>
-    <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.5 19 12 7 19.5z" fill="currentColor"/></symbol>
-    <symbol id="horizontal" viewBox="0 0 24 24"><path d="M2 12h20M7 7l-5 5 5 5M17 7l5 5-5 5"/></symbol>
-    <symbol id="vertical" viewBox="0 0 24 24"><path d="M12 2v20M7 7l5-5 5 5M7 17l5 5 5-5"/></symbol>
-    <symbol id="enter" viewBox="0 0 24 24"><path d="M21 5v10H3m5-5-5 5 5 5"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3.2 4v6h6M3.5 10a8.7 8.7 0 1 1 2.2 8.1"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m10 8.6 5.5 3.4-5.5 3.4z" fill="currentColor"/></symbol>
+    <symbol id="adjust" viewBox="0 0 24 24"><path d="M2.5 5.5h3m5 0h11M2.5 12h11m5 0h3M2.5 18.5h3m5 0h11"/><circle cx="8" cy="5.5" r="2.3"/><circle cx="16" cy="12" r="2.3"/><circle cx="8" cy="18.5" r="2.3"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M10 13.5a4.5 4.5 0 0 0 6.7.2l4-4a4.5 4.5 0 1 0-6.4-6.4L12 5.6m2 4.9a4.5 4.5 0 0 0-6.7-.2l-4 4a4.5 4.5 0 1 0 6.4 6.4l2.3-2.3"/></symbol>
+    <symbol id="timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8.3"/><path d="M12 9v4.5l3 2M9 2h6m-3 0v3m6 2 2-2"/></symbol>
+    <symbol id="display" viewBox="0 0 24 24"><rect x="1.8" y="4.5" width="20.4" height="15" rx="1.5"/><path d="M5 9.5V8h2m12 6.5V16h-2"/></symbol>
+    <symbol id="speed" viewBox="0 0 24 24"><path d="M4 19a10 10 0 1 1 16 0ZM12 14l5-6"/><circle cx="12" cy="14" r="1.3"/></symbol>
+    <symbol id="power" viewBox="0 0 24 24"><path d="M12 2v9m5-6a9 9 0 1 1-10 0"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3"/><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M12 14v3"/></symbol>
   </svg>
 
-  <main class="camera" id="camera" aria-label="Lumen 机内菜单">
-    <div class="brand"><img src="assets/iris.svg" width="35" height="35" alt="">Lumen</div>
-    <nav class="categories" aria-label="设置类别">
-      <div id="tabs" role="tablist" aria-label="机内菜单"></div>
-    </nav>
-    <div class="utilities">
-      <button id="sd" title="SD 卡插件" aria-label="卡槽 1 的 SD 卡插件"><svg><use href="#card"/></svg>卡槽 1</button>
-      <button id="mobileView" class="icon" title="纯净取景" aria-label="纯净取景"><svg><use href="#finder"/></svg></button>
-      <span class="divider"></span>
-      <button id="full" class="icon" title="进入全屏 (F)" aria-label="进入全屏" aria-keyshortcuts="F"><svg><use href="#expand"/></svg></button>
+  <main id="camera" aria-label="Lumen 机内菜单">
+    <input type="file" id="raw" hidden accept=".raw" aria-label="选取 RAW 文件">
+    <div id="screen" class="screen">
+      <header>
+        <div class="brand"><img src="assets/iris.svg" alt=""><span id="wordmark"></span></div>
+        <button id="return" hidden aria-label="返回"><svg class="icon"><use href="#back"/></svg></button>
+        <div class="title">
+          <h1 id="heading"></h1>
+          <div id="notice" role="status" aria-live="polite"></div>
+        </div>
+        <button id="restore" hidden aria-label="重置当前页"></button>
+        <button id="restart" class="primary" hidden></button>
+        <button id="full" aria-keyshortcuts="F"></button>
+      </header>
+      <nav aria-label="设置分类" id="categories"></nav>
+      <section id="panel" aria-labelledby="heading"></section>
+      <dialog aria-labelledby="prompt" aria-describedby="explain" id="confirm">
+        <h2 id="prompt"></h2>
+        <p id="explain"></p>
+        <form method="dialog"><button value="cancel" autofocus></button><button value="ok" class="primary"></button></form>
+      </dialog>
     </div>
-
-    <section class="monitor" id="monitor" aria-label="取景预览">
-      <div class="images" id="images">
-        <img id="source" src="assets/coast.webp" fetchpriority="high" alt="夕阳下，身穿红色外套的女子望向海岸">
-      </div>
-      <div class="guides" aria-hidden="true">
-        <i></i><i></i><i></i><i></i><span class="reticle"></span>
-      </div>
-      <div class="overlay">
-        <button id="format" title="录制规格"><svg><use href="#film"/></svg><span></span></button>
-        <button id="scope" title="切换直方图" aria-label="切换为彩色直方图">
-          <canvas width="420" height="158"></canvas>
-        </button>
-        <div id="comparison" hidden>
-          <span id="before"></span>
-          <span id="after"></span>
-          <input id="split" type="range" min="15" max="85" value="50" aria-label="分屏对比位置">
-          <div class="seam"><svg><use href="#horizontal"/></svg></div>
-        </div>
-        <button id="compareButton" aria-pressed="false" title="分屏对比，按住空格可查看参考格调">
-          <svg><use href="#compare"/></svg><span>对比</span>
-        </button>
-        <span id="heldStyle" hidden></span>
-      </div>
-    </section>
-
-    <section id="panel" role="tabpanel" tabindex="-1">
-      <div class="panel-head">
-        <button id="goBack" class="icon" aria-label="返回" hidden><svg><use href="#back"/></svg></button>
-        <h1 id="heading"></h1>
-        <button id="audition" hidden><svg><use href="#play"/></svg>试听</button>
-        <button id="more" class="icon" aria-label="向下翻页" hidden><svg><use href="#right"/></svg></button>
-        <button id="about" class="icon" aria-label="设置说明" title="设置说明 (I)" aria-keyshortcuts="I"><svg><use href="#info"/></svg></button>
-      </div>
-      <div id="content"></div>
-      <div id="dial" class="dial">
-        <button id="prev" class="icon" aria-label="上一项"><svg><use href="#left"/></svg></button>
-        <div class="roller" role="slider" tabindex="0" aria-label="选择拨轮" aria-valuemin="1" title="横向拖动拨轮或滚动鼠标">
-          <div class="wheel"></div>
-          <div class="pointer"></div>
-        </div>
-        <button id="next" class="icon" aria-label="下一项"><svg><use href="#right"/></svg></button>
-      </div>
-    </section>
-    <footer>
-      <div class="shortcuts" aria-label="键盘操作">
-        <span><svg><use href="#horizontal"/></svg>切换菜单</span>
-        <span><svg><use href="#vertical"/></svg>选择</span>
-        <button id="accept"><svg><use href="#enter"/></svg>确认</button>
-        <button id="cancel"><kbd>Esc</kbd>返回</button>
-      </div>
-      <button id="view" aria-keyshortcuts="Q" title="纯净取景 (Q)"><svg><use href="#finder"/></svg><span>纯净取景</span><kbd>Q</kbd></button>
-    </footer>
-    <div id="notice" role="status" aria-live="polite" aria-atomic="true"></div>
   </main>
 </body>
 </html>
