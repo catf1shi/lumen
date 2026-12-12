@@ -44,7 +44,7 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory web
 
 ## 尺寸与字形
 
-- 亮色菜单使用冷浅灰画布、白色屏幕和浅灰左栏。深色菜单使用石墨灰面板、较暗的左栏与内嵌轨道，选中块上沿带有细高光。暖金色用于当前分类图标、开启状态、焦点和确认操作。
+- 两套主题只使用 R=G=B 的中性灰阶。亮色用白底、近黑文字和焦点线，深色用炭灰底、银白图标和焦点线。分类和分段的悬浮块保留阴影，细边标出已选项，粗轮廓或行首指示线标出键盘焦点。勾号始终跟随已应用值。参见[机内配色与 QEMU 截图](../docs/02-plugin-arch/150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v10.md#双主题无彩色高亮)。
 - 两套主题共用相同的布局和触控区。左栏与分段选中块在完整触控区内缩进。开关通过滑块位置和底色区分状态。系统开启减少动态效果时关闭动效。
 - [S5M2 规格](https://www.panasonic.com/nz/consumer/cameras-camcorders/lumix-s-series/lumix-s-full-frame-cameras/dc-s5m2.specs.html)与 [S9 规格](https://help.na.panasonic.com/answers/features-and-specifications-lumix-s-series-model-dc-s9k/)均标注 3.0 英寸、3:2、约 184 万点的触控背屏。按对角线折算，可视区域约为 63.4 × 42.3 mm。
 - [文档 145 §2.1](../docs/02-plugin-arch/145-S5M2-P13机内OSD框架与Fn快捷键集成及ISP_CLEAN插件实现.md)和 [S5M2 渲染源码](../mods/sd_loader/s5m2_ui_render.h)确认可见视口为 960 × 640，底层 EGL 表面为 1280 × 960。网页采用 S5M2 逻辑坐标，未独立测量 S9 OSD。
@@ -60,4 +60,11 @@ node web/tests/menu.cjs
 python3 -m unittest tools/tests/test_opensource_hygiene.py
 ```
 
-亮色与深色分别测试 1440 × 900、390 × 844、320 × 568 和 844 × 390，截图文件名包含 `light` 或 `dark`。测试检查屏幕居中、四项导航、页面布局、机内字形和字宽、文字对比度（至少 4.5:1）、图标对比度（至少 3:1）、分段选中位置与开关状态。交互覆盖触控、鼠标滚轮、键盘、主题切换与持久化、预设联动、音频解码、插件依赖、重启与重置、全屏及减少动态效果。
+亮色与深色分别测试 1440 × 900、390 × 844、320 × 568 和 844 × 390。测试逐像素检查 Chromium 合成后的画面，包括 SVG、悬停、按下、焦点、阴影及遮罩。每个像素都必须满足 R=G=B。文字对比度至少 4.5:1，图标、选中边缘、开关和焦点标记至少 3:1。交互还覆盖触控、滚轮、键盘、主题持久化、预设联动、音频解码、插件依赖、重启与重置、全屏及减少动态效果。
+
+Chromium 148.0.7778.96 共通过 262 张截图的检查，完整输出保存在本地 `work/web-menu/themes/`。下表列出实测最低对比度和[截图样例](../docs/evidence/lumen-web/)。
+
+| 主题 | 文字 | 图标和控件 | 桌面 | 手机 |
+| --- | --- | --- | --- | --- |
+| 亮色 | 5.57:1 | 3.34:1 | [分段焦点](../docs/evidence/lumen-web/1440x900-light-segment-focus.png) · [确认按下](../docs/evidence/lumen-web/1440x900-light-confirm-pressed.png) | [竖屏](../docs/evidence/lumen-web/390x844-light-quality.png) · [小屏弹窗](../docs/evidence/lumen-web/320x568-light-confirm-focus.png) · [横屏](../docs/evidence/lumen-web/844x390-light-display.png) |
+| 深色 | 6.16:1 | 3.20:1 | [分段焦点](../docs/evidence/lumen-web/1440x900-dark-segment-focus.png) · [确认按下](../docs/evidence/lumen-web/1440x900-dark-confirm-pressed.png) | [竖屏](../docs/evidence/lumen-web/390x844-dark-quality.png) · [小屏弹窗](../docs/evidence/lumen-web/320x568-dark-confirm-focus.png) · [横屏](../docs/evidence/lumen-web/844x390-dark-display.png) |

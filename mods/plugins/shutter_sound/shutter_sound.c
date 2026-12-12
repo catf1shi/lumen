@@ -208,11 +208,12 @@ static u32 row_count(void) { return 1; }
 static int get_item(u32 row, struct s5m2_osd_item_view *v)
 {
     if (row || !v) return -1;
-    v->name_u16 = chinese_font() ? u"快门声" : u"Shutter sound";
+    int zh = !!chinese_font();
+    v->name_u16 = zh ? u"快门声" : u"Shutter sound";
     v->val_kind = S5M2_OSD_VAL_PRESET;
     v->current_option = acquire(&enabled) && acquire(&state) == OWNED ? selected : 0;
-    v->val_u16 = options[v->current_option];
-    v->options = options;
+    v->options = options[zh];
+    v->val_u16 = v->options[v->current_option];
     v->option_count = option_count;
     return 0;
 }
@@ -281,6 +282,10 @@ int mod_main(const struct s5m2_core_api *core)
         int rc = api->register_deinit(deinit);
         if (!rc) rc = api->register_guarded_setting(&guard);
         if (!rc) rc = api->osd_register_page(&page);
+        if (!rc && api->api_ver >= 10 && api->osd_place_rows) {
+            static const struct s5m2_osd_placement sound = { S5M2_OSD_SOUND, 0, 1 };
+            rc = api->osd_place_rows(&sound, 1);
+        }
         if (!rc) rc = api->hook_inline(LOAD_DIAG, (void *)load_diagnostic, &handle, &next_diag);
         if (!rc) rc = api->hook_bl(GET_DATA_BL, (void *)get_data, &handle, &next_get);
         if (rc) return rc;

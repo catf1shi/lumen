@@ -166,7 +166,7 @@ struct s5m2_ui_state {
     u32 hud_count;
     u32 last_vg_err;
 
-    /* Non-silent red diagnostic banner */
+    /* High-contrast diagnostic banner */
     u32 diag_active;
     int diag_rc;
     u64 diag_va;
@@ -263,6 +263,23 @@ struct s5m2_ui_state {
     u32 trace_seq;
     struct s5m2_ui_trace_entry trace[S5M2_UI_TRACE_CAP];
     u32 option_open, option_cursor;
+
+    /* Lumen v10. Preserve the offsets of the v8/v9 telemetry above. */
+    u32 subpage, parent_row, dialog, accept, dark, notice;
+    u32 kv_error, last_mode, mode_valid;
+    struct { u8 page_plus_one, first, count; } routes[S5M2_OSD_TARGET_COUNT];
 };
+
+_Static_assert(sizeof(struct s5m2_ui_state) <= S5M2_UI_STATE_SIZE, "S5UI overflow");
+
+static inline void ui_reset_navigation(struct s5m2_ui_state *ui)
+{
+    ui->option_open = ui->option_cursor = ui->dialog = ui->accept = 0;
+    ui->subpage = ui->notice = ui->scroll_top = 0;
+    ui->active_tab = 0;
+    /* When ISP Clean is absent the first row is read-only. */
+    ui->selected_row = !ui->routes[S5M2_OSD_PRESET].page_plus_one;
+    ui->focus_pane = S5M2_UI_FOCUS_LIST;
+}
 
 #endif /* S5M2_UI_STATE_H */

@@ -166,26 +166,42 @@ def main(argv=None) -> int:
     ap.add_argument("--real-hardware", action="store_true", help="Enforce real-hardware boot_guard checks")
     ap.add_argument("--shutter-lmd", type=Path, metavar="OUT",
                     help="Build SHUTTER.LMD (plugin only unless --out also requests an L1 package)")
-    ap.add_argument("--osd-plugins", type=Path, metavar="DIR",
+    modules = ap.add_mutually_exclusive_group()
+    modules.add_argument("--osd-plugins", type=Path, metavar="DIR",
                     help="Build the matching LUMEN, ISPCLEAN, FLSHFST and SHUTTER menu modules")
+    modules.add_argument("--all-plugins", type=Path, metavar="DIR",
+                         help="Build LUMEN, all seven relocatable plugins and LIST.TXT using the local assets")
     args = ap.parse_args(argv)
 
     if args.list:
         print_registry()
         return 0
-    if args.osd_plugins:
+    if args.osd_plugins or args.all_plugins:
         from tools.packaging.build_lmod import build, TARGET_FW
         from mods.plugins.isp_clean.build_plugin import build_isp_clean_lmd
         from mods.plugins.flash_fast.build_plugin import build_flash_fast
         from mods.plugins.shutter_sound.build_plugin import build_shutter
 
-        directory = args.osd_plugins
+        directory = args.osd_plugins or args.all_plugins
         directory.mkdir(parents=True, exist_ok=True)
         build(ROOT / "mods/sd_loader/core_main.c", "LUMEN", 4,
               directory / "LUMEN.LMD", TARGET_FW, None)
         build_isp_clean_lmd(directory / "ISPCLEAN.LMD")
         build_flash_fast(directory / "FLSHFST.LMD")
         build_shutter(directory / "SHUTTER.LMD")
+        if args.all_plugins:
+            from mods.photo_style_mgr.build_plugin import build_ps_mgr_lmd
+            from mods.plugins.cinelike_a2.build_plugin import build_cinea2_lmd
+            from mods.plugins.arri_logc3.build_plugin import build_logc3_lmd
+
+            build_ps_mgr_lmd(directory / "PS_MGR.LMD")
+            build(ROOT / "mods/plugins/mp4lite_4k60/lite60_plugin.c", "LITE60", None,
+                  directory / "LITE60.LMD", TARGET_FW, None, reloc=True)
+            build_cinea2_lmd(directory / "CINEA2.LMD", args.dec_v37, args.dec_s1m2e)
+            build_logc3_lmd(directory / "LOGC3.LMD", args.dec_v37, args.dec_s1m2e)
+            # The style service must load before any style providers.
+            order = ("PS_MGR", "LITE60", "CINEA2", "LOGC3", "SHUTTER", "FLSHFST", "ISPCLEAN")
+            (directory / "LIST.TXT").write_text("".join(f"{name}.LMD\n" for name in order), encoding="ascii")
         if args.out is None and not args.shutter_lmd:
             return 0
     if args.shutter_lmd:

@@ -76,20 +76,37 @@ async function test(browser, width, height, mobile, theme) {
   const item = name => hit($('#panel > button').filter({ hasText: name }));
   const checked = async (target, value) => assert.equal(await target.getAttribute('aria-checked'), String(value));
   const shot = async name => {
-    if (!out) return;
-    await page.screenshot({ path: path.join(out, `${width}x${height}-${theme}-${name}.png`) });
+    const file = `${width}x${height}-${theme}-${name}.png`;
+    const png = await page.screenshot({ path: out && path.join(out, file) });
+    // Check the actual composite, including the external iris, line art,
+    // translucent shadows, outlines, gradients and the dialog backdrop.
+    const tinted = await page.evaluate(async data => {
+      const image = await createImageBitmap(new Blob([Uint8Array.fromBase64(data)], { type: 'image/png' }));
+      const { width, height } = image;
+      const ctx = new OffscreenCanvas(width, height).getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      image.close();
+      const pixels = ctx.getImageData(0, 0, width, height).data;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] !== pixels[i+1] || pixels[i] !== pixels[i+2]) {
+          return { x: i / 4 % width, y: Math.floor(i / 4 / width), rgb: [...pixels.slice(i, i+3)] };
+        }
+      }
+      return null;
+    }, png.toString('base64'));
+    assert.equal(tinted, null, file + ' tinted pixel ' + JSON.stringify(tinted));
   };
   const settle = () => page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
-  let minContrast = Infinity;
-  async function layout(view) {
-    if (!mobile) await page.mouse.move(1, 1);
+  let minContrast = Infinity, minGraphic = Infinity;
+  async function layout(view, keepPointer = false) {
+    if (!mobile && !keepPointer) await page.mouse.move(1, 1);
     await settle();
     const box = await $('#screen').boundingBox();
     assert(Math.abs(box.width - 1.5 * box.height) < .05, JSON.stringify(box));
     assert(Math.abs(box.x + box.width / 2 - width / 2) < .1, 'horizontal centering');
     assert(Math.abs(box.y + box.height / 2 - height / 2) < .1, 'vertical centering');
     assert(box.x >= -.1 && box.y >= -.1 && box.x + box.width <= width + .1 && box.y + box.height <= height + .1);
-    const { problems, contrast } = await page.evaluate(async theme => {
+    const { problems, contrast, graphic } = await page.evaluate(async theme => {
       const { lettering } = await import('./assets/lettering.js');
       const errors = [];
       const background = (el, pseudo) => getComputedStyle(el, pseudo).backgroundColor;
@@ -106,8 +123,8 @@ async function test(browser, width, height, mobile, theme) {
           document.querySelector('meta[name="theme-color"]').content !== style.getPropertyValue('--canvas').trim()) {
         errors.push('theme ' + theme);
       }
-      if (theme === 'light' && (panelColor !== 'rgb(255, 255, 255)' || ink !== 'rgb(17, 18, 20)' ||
-          raised !== panelColor || active !== ink || color('off') !== 'rgb(220, 221, 226)')) errors.push('light palette');
+      if (theme === 'light' && (panelColor !== 'rgb(255, 255, 255)' || ink !== 'rgb(18, 18, 18)' ||
+          raised !== panelColor || active !== ink || color('off') !== 'rgb(130, 130, 130)')) errors.push('light palette');
       if (theme === 'dark' && !(luminance(color('canvas')) < luminance(color('rail')) &&
           luminance(color('rail')) < luminance(panelColor) && luminance(panelColor) < .1 &&
           luminance(panelColor) < luminance(raised) && luminance(raised) < luminance(ink))) errors.push('dark surfaces');
@@ -117,10 +134,13 @@ async function test(browser, width, height, mobile, theme) {
         const face = el.closest('.primary, #categories [aria-current]');
         if (face) return background(face, '::before');
         const track = el.closest('.track');
-        if (track) return el.closest('[aria-checked=true]')
-          ? background(track.querySelector('.selection')) : background(track, '::before');
-        const row = el.closest('.row.pointed:not(.segment)');
-        if (row) return background(row, '::before');
+        if (track) {
+          if (el.closest('[aria-checked=true]')) return background(track.querySelector('.selection'));
+          const hover = background(el.closest('button'), '::before');
+          return hover === 'rgba(0, 0, 0, 0)' ? background(track, '::before') : hover;
+        }
+        const row = el.closest('.row:not(.segment)');
+        if (row && background(row, '::before') !== 'rgba(0, 0, 0, 0)') return background(row, '::before');
         return background(el.closest('header, nav, dialog, #screen'));
       }
       function luminance(rgb) {
@@ -134,7 +154,17 @@ async function test(browser, width, height, mobile, theme) {
         const a = luminance(fg), b = luminance(bg);
         return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
       }
-      let contrast = Infinity;
+      let contrast = Infinity, graphic = Infinity;
+      function checkGraphic(fg, bg, label) {
+        const value = ratio(fg, bg);
+        if (!(value >= 3)) errors.push(label + ' contrast ' + value);
+        graphic = Math.min(graphic, value);
+      }
+      for (const name of ['panel', 'rail', 'control', 'focus', 'raised', 'hover', 'off']) {
+        checkGraphic(active, color(name), 'active on ' + name);
+      }
+      for (const name of ['panel', 'focus', 'hover']) checkGraphic(color('off'), color(name), 'off on ' + name);
+      for (const name of ['rail', 'control', 'raised']) checkGraphic(color('edge'), color(name), 'edge on ' + name);
       const doc = document.documentElement;
       if (doc.scrollWidth > innerWidth || doc.scrollHeight > innerHeight) errors.push('page overflow');
       const screen = document.querySelector('#screen').getBoundingClientRect();
@@ -158,6 +188,8 @@ async function test(browser, width, height, mobile, theme) {
         if (selected && (marker.opacity !== '1' || marker.backgroundColor !== raised || getComputedStyle(button).color !== ink)) {
           errors.push('rail indicator ' + button.textContent);
         }
+        if (selected && (marker.outlineStyle !== 'solid' || marker.outlineColor !==
+            (button.matches(':focus-visible') ? active : color('edge')))) errors.push('rail outline');
       }
       for (const track of document.querySelectorAll('.track')) {
         const selected = track.querySelector('[aria-checked=true]');
@@ -168,6 +200,8 @@ async function test(browser, width, height, mobile, theme) {
         }
         const tile = face.getBoundingClientRect();
         const target = selected.getBoundingClientRect();
+        if (getComputedStyle(face).outlineColor !== color('edge') || getComputedStyle(face).outlineStyle !== 'solid')
+          errors.push('segment outline');
         if (background(face) !== raised || luminance(background(track, '::before')) >= luminance(raised) ||
             Math.abs(tile.x - target.x) > .1 || Math.abs(tile.width - target.width) > .1 ||
             tile.top <= target.top || tile.bottom >= target.bottom) errors.push('segment ' + selected.textContent);
@@ -175,8 +209,8 @@ async function test(browser, width, height, mobile, theme) {
       for (const toggle of document.querySelectorAll('.toggle')) {
         const on = toggle.closest('[role=switch]').getAttribute('aria-checked') === 'true';
         const thumb = getComputedStyle(toggle, '::before');
+        checkGraphic(thumb.backgroundColor, background(toggle), 'switch thumb');
         if (background(toggle) !== (on ? active : color('off')) || thumb.backgroundColor !== (on ? panelColor : color('thumb')) ||
-            (theme === 'dark' && ratio(thumb.backgroundColor, background(toggle)) < 3) ||
             (new DOMMatrix(thumb.transform).m41 > 0) !== on) errors.push('switch ' + toggle.parentElement.textContent);
       }
       for (const el of document.querySelectorAll('#panel .row')) {
@@ -184,9 +218,8 @@ async function test(browser, width, height, mobile, theme) {
         if (r.height < 28 || r.bottom > panel.bottom + .1 || r.top < panel.top - .1) errors.push('row ' + el.textContent);
       }
       for (const icon of document.querySelectorAll('.icon')) {
-        if (icon.getBoundingClientRect().height && ratio(getComputedStyle(icon).stroke, surface(icon)) < 3) {
-          errors.push('icon contrast ' + icon.querySelector('use').getAttribute('href'));
-        }
+        if (icon.getBoundingClientRect().height)
+          checkGraphic(getComputedStyle(icon).stroke, surface(icon), icon.querySelector('use').getAttribute('href'));
       }
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       while (walker.nextNode()) {
@@ -209,7 +242,9 @@ async function test(browser, width, height, mobile, theme) {
         const value = ratio(fg, bg);
         if (value < 4.5) errors.push('contrast ' + text + ' ' + value);
         contrast = Math.min(contrast, value);
-        if (el.closest('.primary') && (fg !== panelColor || bg !== active)) errors.push('primary ' + text);
+        const primary = el.closest('.primary');
+        if (primary && (fg !== panelColor || bg !== (primary.matches(':hover') && matchMedia('(hover: hover)').matches
+            ? color('primary-hover') : active))) errors.push('primary ' + text);
         if (el.closest('#notice')) continue;
         if (r.height < 12.99) errors.push('small ' + el.textContent);
         if (!el.closest('.brand')) sizes.add(r.height);
@@ -227,10 +262,11 @@ async function test(browser, width, height, mobile, theme) {
         }
       }
       if (sizes.size > 3) errors.push([...sizes]);
-      return { problems: errors, contrast };
+      return { problems: errors, contrast, graphic };
     }, theme);
     assert.deepEqual(problems, [], theme + ' ' + view);
     minContrast = Math.min(minContrast, contrast);
+    minGraphic = Math.min(minGraphic, graphic);
     assert.deepEqual(errors, []);
     await shot(view);
     return box;
@@ -288,12 +324,20 @@ async function test(browser, width, height, mobile, theme) {
     assert.equal((await $('#categories button').first().boundingBox()).height, 144);
   }
   assert.match(await label(), /基础处理5 \/ 5进阶处理0 \/ 5/);
+  if (!mobile) {
+    await radio('Max B1+B2').hover();
+    await layout('segment-hover', true);
+    await sw('切换模式时保持设置').hover();
+    await layout('switch-hover', true);
+  }
   await hit(radio('Max B1+B2'));
   assert.equal(await $('.meter .on').count(), 10);
   await press('ArrowLeft');
   await selected('Safe B1');
+  await layout('segment-focus');
   await press('Enter');
   await press('ArrowDown');
+  await layout('option-focus');
   await press('Escape');
   await selected('Safe B1');
   await item('基础处理');
@@ -317,11 +361,21 @@ async function test(browser, width, height, mobile, theme) {
   await checked(reassert, true);
   await tap('#restore');
   await layout('reset-quality');
+  await press('ArrowRight');
+  await layout('confirm-focus');
+  if (!mobile) {
+    await $('#confirm [value=ok]').hover();
+    await page.mouse.down();
+    await layout('confirm-pressed', true);
+    await page.mouse.move(1, 1);
+    await page.mouse.up();
+  }
   await cancel();
   await selected('Safe B1');
   await press('Escape');
   await press('ArrowDown');
   assert.equal(await $('#heading').textContent(), '拍摄增强');
+  await layout('rail-focus');
   await press('ArrowRight');
   await layout('shoot');
   assert(await $('#restore').isHidden());
@@ -563,7 +617,8 @@ async function test(browser, width, height, mobile, theme) {
   assert.equal(restored.width, box.width);
   assert.equal(restored.height, box.height);
   assert.deepEqual(errors, []);
-  console.log('PASS', theme, width, height, 'LCD', box.width, box.height, 'min text contrast', minContrast.toFixed(2));
+  console.log('PASS', theme, width, height, 'LCD', box.width, box.height, 'R=G=B',
+    'min text', minContrast.toFixed(2), 'min graphic', minGraphic.toFixed(2));
   await page.close();
 }
 

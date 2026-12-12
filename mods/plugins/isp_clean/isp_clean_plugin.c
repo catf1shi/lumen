@@ -8,7 +8,7 @@
  *
  * Safety invariants:
  *   - ZERO writes to eep_* RAM copies (0x10F810000..0x10F9163FF)
- *   - Startup & per-toggle stock-word verification with non-silent red diagnostic banner
+ *   - Startup & per-toggle stock-word verification with a high-contrast diagnostic banner
  *   - Full rollback on DEINIT_POWER_OFF / DEINIT_UNLOAD with zero SD I/O
  *
  * Freestanding AArch64 C (-mstrict-align, zero FP/SIMD/LSE, no libc).
@@ -305,16 +305,18 @@ static int isp_set_item(u32 item, int enable, int silent_err)
     return 0;
 }
 
-static void isp_save_kv(void)
+static int isp_save_kv(void)
 {
     if (!s_api || !s_api->kv_set_u32_ns || !s_api->kv_flush)
-        return;
-    (void)s_api->kv_set_u32_ns("ispclean", "mask", s_active_mask);
-    (void)s_api->kv_set_u32_ns("ispclean", "reassert", s_reassert);
-    (void)s_api->kv_flush();
+        return -1;
+    if (s_api->kv_set_u32_ns("ispclean", "mask", s_active_mask) ||
+        s_api->kv_set_u32_ns("ispclean", "reassert", s_reassert))
+        return -1;
+    return s_api->kv_flush();
 }
 
 static const u16 *const preset_names[] = {u"Stock", u"Safe B1", u"Max B1+B2"};
+static const u16 *const zh_presets[] = {u"原厂", u"Safe B1", u"Max B1+B2"};
 static const u32 preset_masks[] = {0, ISP_B1_MASK, ISP_ALL_IQ_MASK};
 
 static u32 isp_current_preset(void)
@@ -324,14 +326,31 @@ static u32 isp_current_preset(void)
     return 3;
 }
 
-static void isp_apply_preset(u32 index)
+/* Update only changed sites. A mode edge and a page reset leave the
+ * independent time-limit bit untouched. Restore the previous KV shadow
+ * as well as the live sites on failure. */
+static int isp_apply(u32 mask, u32 keep)
 {
-    u32 i, target_iq = preset_masks[index];
-    for (i = 0u; i < ISP_IQ_COUNT; i++) {
-        int want = ((target_iq & (1u << i)) != 0u) ? 1 : 0;
-        (void)isp_set_item(i, want, 0);
+    u32 old = s_active_mask, old_keep = s_reassert;
+    if (old == mask && old_keep == keep) return 0;
+    for (u32 i = 0; i < ISP_ITEM_COUNT; ++i)
+        if (((old ^ mask) & (1u << i)) && isp_set_item(i, (mask >> i) & 1u, 0))
+            goto undo;
+    s_reassert = keep;
+    if (isp_save_kv() == 0) {
+        if (s_api->osd_clear_error) s_api->osd_clear_error();
+        return 0;
     }
-    isp_save_kv();
+    s_reassert = old_keep;
+    if (s_api->kv_set_u32_ns) {
+        (void)s_api->kv_set_u32_ns("ispclean", "mask", old);
+        (void)s_api->kv_set_u32_ns("ispclean", "reassert", old_keep);
+    }
+undo:
+    for (u32 i = 0; i < ISP_ITEM_COUNT; ++i)
+        if ((s_active_mask ^ old) & (1u << i))
+            (void)isp_set_item(i, (old >> i) & 1u, 0);
+    return -1;
 }
 
 static void isp_on_deinit(u32 reason)
@@ -378,11 +397,11 @@ static void isp_page_get_status_pill(u16 *out_u16, u32 max_chars, u32 *out_rgba)
         isp_u16_append_u32(out_u16, &pos, max_chars, iq);
         isp_u16_append_ascii(out_u16, &pos, max_chars, "/10");
         if (out_rgba)
-            *out_rgba = 0xFFC594FFu;
+            *out_rgba = S5M2_HUD_DOT(0xff);
     } else {
         isp_u16_append(out_u16, &pos, max_chars, zh ? u"ISP 关闭" : u"ISP OFF");
         if (out_rgba)
-            *out_rgba = 0xBAC0C1FFu;
+            *out_rgba = S5M2_HUD_MUTED;
     }
 }
 
@@ -412,7 +431,7 @@ static int isp_page_get_item(u32 idx, struct s5m2_osd_item_view *out)
         isp_u16_append(s_meta_buf, &pos, 64u, zh ? u"/10 · 30m=" : u"/10 | 30m=");
         isp_u16_append_ascii(s_meta_buf, &pos, 64u, (s_active_mask & (1u << 10)) ? "ON" : "OFF");
 
-        out->name_u16 = zh ? u"总预设模式" : u"Master Preset";
+        out->name_u16 = zh ? u"处理预设" : u"Processing preset";
         out->badge_u16 = u"QUICK";
         out->badge_color = S5M2_OSD_BADGE_CYAN;
         out->val_u16 = s_pill_buf;
@@ -420,7 +439,9 @@ static int isp_page_get_item(u32 idx, struct s5m2_osd_item_view *out)
         if (s_api->api_ver >= 9) {
             out->option_count = 3;
             out->current_option = isp_current_preset();
-            out->options = preset_names;
+            out->options = zh ? zh_presets : preset_names;
+            out->val_u16 = out->current_option < 3 ? out->options[out->current_option]
+                                : (zh ? u"自定义" : u"Custom");
         }
         out->desc_u16 = zh
                             ? u"按 SET 选择预设，Q 快速切换。"
@@ -431,7 +452,7 @@ static int isp_page_get_item(u32 idx, struct s5m2_osd_item_view *out)
 
     if (idx == 1u) {
         int zh = isp_is_zh_font();
-        out->name_u16 = zh ? u"切模式防重置" : u"Mode Reassert";
+        out->name_u16 = zh ? u"切换模式时保持设置" : u"Keep settings across modes";
         out->badge_u16 = u"GUARD";
         out->badge_color = S5M2_OSD_BADGE_GREEN;
         out->val_u16 = s_reassert ? (zh ? u"开" : u"ON") : (zh ? u"关" : u"OFF");
@@ -439,8 +460,8 @@ static int isp_page_get_item(u32 idx, struct s5m2_osd_item_view *out)
         out->is_on = (u8)(s_reassert ? 1u : 0u);
         out->is_warn = 0u;
         out->desc_u16 = zh
-                            ? u"底层 SDK 写拦截：切模式/ISO/录像自动复写目标值，无需轮询定时器。"
-                            : u"Zero-poll event guard: re-applies patches across mode/ISO switches.";
+                            ? u"关闭后切换拍摄模式会恢复原厂画质处理。"
+                            : u"When off, changing shooting mode restores stock processing.";
         out->meta_u16 = u"SDK HOOK + ZERO eep_fix";
         return 0;
     }
@@ -450,7 +471,17 @@ static int isp_page_get_item(u32 idx, struct s5m2_osd_item_view *out)
         const struct isp_item_def *d = &k_items[item];
         int zh = isp_is_zh_font();
         u8 on = ((s_active_mask & (1u << item)) != 0u) ? 1u : 0u;
-        out->name_u16 = zh ? d->name_zh_u16 : d->name_en_u16;
+        static const u16 *const labels[ISP_IQ_COUNT][2] = {
+            {u"Disable temporal NR",u"关闭时域降噪"}, {u"Disable luma NR",u"关闭亮度降噪"},
+            {u"Disable edge smoothing",u"关闭边缘平滑"}, {u"Disable chroma NR",u"关闭彩噪抑制"},
+            {u"Disable sharpening",u"关闭三频锐化"}, {u"Disable spatial NR",u"关闭空间降噪"},
+            {u"Disable highlight/shadow chroma NR",u"关闭高光阴影彩噪抑制"},
+            {u"Disable skin smoothing",u"关闭肤色平滑"},
+            {u"Disable edge dot filter",u"关闭边缘点噪滤镜"},
+            {u"Maximize 3DNR weight",u"最大化 3DNR 权重"}
+        };
+        out->name_u16 = item < ISP_IQ_COUNT ? labels[item][zh] :
+                        (zh ? d->name_zh_u16 : d->name_en_u16);
         out->badge_u16 = d->badge_u16;
         out->badge_color = d->badge_color;
         out->val_u16 = on ? (zh ? u"开" : u"ON") : (zh ? u"关" : u"OFF");
@@ -465,40 +496,21 @@ static int isp_page_get_item(u32 idx, struct s5m2_osd_item_view *out)
 
 static int isp_page_on_action(u32 idx, u32 action_kind)
 {
-    if (action_kind == S5M2_OSD_ACT_RESET) {
-        u32 i;
-        for (i = 0u; i < ISP_ITEM_COUNT; i++)
-            (void)isp_set_item(i, 0, 1);
-        isp_save_kv();
-        return 0;
-    }
+    u32 other = s_active_mask & ~ISP_ALL_IQ_MASK;
+    if (action_kind == S5M2_OSD_ACT_RESET) return isp_apply(0,1);
+    if (action_kind == S5M2_OSD_ACT_RESET_PAGE) return isp_apply(other,1);
+    if (action_kind == S5M2_OSD_ACT_MODE_CHANGED)
+        return !s_initialized || s_reassert ? 0 : isp_apply(other,0);
     if (action_kind >= S5M2_OSD_ACT_SELECT) {
-        u32 index = action_kind - S5M2_OSD_ACT_SELECT;
-        if (idx != 0 || index >= 3) return -1;
-        if (index != isp_current_preset()) isp_apply_preset(index);
-        return 0;
+        u32 n = action_kind - S5M2_OSD_ACT_SELECT;
+        return idx || n >= 3 ? -1 : isp_apply(other | preset_masks[n], s_reassert);
     }
-    if (action_kind == S5M2_OSD_ACT_QUICK || idx == 0) {
-        u32 current = isp_current_preset();
-        isp_apply_preset(current < 2 ? current + 1 : 0);
-        return 0;
+    if (action_kind == S5M2_OSD_ACT_QUICK || !idx) {
+        u32 n = isp_current_preset();
+        return isp_apply(other | preset_masks[n < 2 ? n+1 : 0], s_reassert);
     }
-    if (idx == 1u) {
-        s_reassert = s_reassert ? 0u : 1u;
-        isp_save_kv();
-        return 0;
-    }
-    if (idx >= 2u && idx < ISP_ROW_COUNT) {
-        u32 item = idx - 2u;
-        int want = ((s_active_mask & (1u << item)) == 0u) ? 1 : 0;
-        int rc = isp_set_item(item, want, 0);
-        if (rc == 0) {
-            if (s_api && s_api->osd_clear_error)
-                s_api->osd_clear_error();
-            isp_save_kv();
-        }
-        return rc;
-    }
+    if (idx == 1) return isp_apply(s_active_mask,!s_reassert);
+    if (idx < ISP_ROW_COUNT) return isp_apply(s_active_mask ^ (1u << (idx-2)),s_reassert);
     return -1;
 }
 
@@ -513,17 +525,14 @@ static int isp_hud_format(u16 *out_u16, u32 max_chars, u32 *out_dot_rgba, u32 *o
         isp_u16_append_ascii(out_u16, &pos, max_chars, "/10");
         if (s_active_mask & (1u << 10))
             isp_u16_append_ascii(out_u16, &pos, max_chars, "  NO30M");
-        if (out_dot_rgba) *out_dot_rgba = 0xFFC594FFu;
-        if (out_text_rgba) *out_text_rgba = 0xFFC594FFu;
     } else if (s_active_mask & (1u << 10)) {
         isp_u16_append(out_u16, &pos, max_chars, isp_is_zh_font() ? u"ISP STOCK · NO 30M" : u"ISP STOCK | NO 30M");
-        if (out_dot_rgba) *out_dot_rgba = 0xFFC594FFu;
-        if (out_text_rgba) *out_text_rgba = 0xFFC594FFu;
     } else {
         isp_u16_append_ascii(out_u16, &pos, max_chars, "ISP STOCK");
-        if (out_dot_rgba) *out_dot_rgba = 0xBAC0C1FFu;
-        if (out_text_rgba) *out_text_rgba = 0xF6F6F2FFu;
     }
+    if (out_dot_rgba)
+        *out_dot_rgba = iq || (s_active_mask & (1u << 10)) ? S5M2_HUD_DOT(0xff) : S5M2_HUD_MUTED;
+    if (out_text_rgba) *out_text_rgba = S5M2_HUD_TEXT;
     return (int)pos;
 }
 
@@ -574,6 +583,13 @@ int mod_main(const struct s5m2_core_api *api)
         return -2;
     if (api->osd_register_page && api->osd_register_page(&s_isp_page) != 0)
         return -3;
+    if (api->api_ver >= 10 && api->osd_place_rows) {
+        static const struct s5m2_osd_placement places[] = {
+            {S5M2_OSD_PRESET,0,1}, {S5M2_OSD_KEEP,1,1},
+            {S5M2_OSD_BASIC,2,5}, {S5M2_OSD_ADVANCED,7,5}, {S5M2_OSD_LIMIT,12,1}
+        };
+        if (api->osd_place_rows(places, sizeof(places)/sizeof(places[0]))) return -5;
+    }
     if (api->osd_register_hud && api->osd_register_hud(&k_isp_hud) != 0)
         return -4;
 

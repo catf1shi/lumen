@@ -593,6 +593,7 @@ static void hud_persistence(void) {
     init();
     assert(config == 0x14d && hud_regs == 2);
     assert(!action(PRESET, S5M2_OSD_ACT_QUICK) && kv == 0x140);
+    assert(!action(PRESET, S5M2_OSD_ACT_RESET_PAGE) && kv == HUD_ON && config == HUD_ON);
     assert(!action(BURST_HUD, S5M2_OSD_ACT_RESET) && !kv && !config);
 }
 static void speed_meter(void) {
@@ -606,7 +607,7 @@ static void speed_meter(void) {
     clock_ticks = 24000000;
     assert(p4_operand(9000, 1) == 17000);
     assert(hud(buf, 64, &dot, &color) > 0 && same_text(buf, u"BURST --.- fps"));
-    assert(dot == 0xffc594feu && color == 0xf6f6f2ffu);
+    assert(dot == 0xedededfeu && color == 0xf6f6f6ffu);
     clock_ticks += 160000 * 24;
     assert(p4_operand(9000, 0) == 17000);
     assert(hud(buf, 64, NULL, NULL) > 0 && same_text(buf, u"6.3 fps | 160ms"));

@@ -11,18 +11,20 @@ mods/
 ├── build.py             # 统一 L1 打包入口（合并注册模块 + 静态回归 + boot_guard）
 ├── verify_qemu.py       # 统一 QEMU 安装器刷入 + nand_boot_guard + 全插件冷启动回归脚本
 ├── test_mods.py         # 自动化单测与 L1 静态防回归测试
-├── sd_loader/           # L1+L2 核心：RTOS 微加载器、Core ABI v9、Hook/Heap/KV/OSD/Fn 底座
+├── sd_loader/           # L1+L2 核心：RTOS 微加载器、Core ABI v10、Hook/Heap/KV/OSD/Fn 底座
 │   └── tests/           #   测试插件（hello_mod/fail_mod/test_*_plugin.c）与主机单测
 ├── photo_style_mgr/     # L3 公共服务 PS_MGR.LMD（照片格调单写者）+ openvg_glyph.py
 ├── plugins/             # 现行 L3 SD 卡热加载功能插件
 │   ├── arri_logc3/      #   LOGC3.LMD（ARRI LogC3 色彩管线）
 │   ├── cinelike_a2/     #   CINEA2.LMD（CineLike A2 色彩管线）
-│   ├── flash_fast/      #   FLSHFST.LMD（闪光灯连拍提速与 Gap A/B 诊断插件）
+│   ├── flash_fast/      #   FLSHFST.LMD（闪光灯连拍提速、取景升频与连拍帧率显示）
 │   ├── shutter_sound/   #   SHUTTER.LMD（电子快门声、无头 PCM 转换与测试）
 │   ├── isp_clean/       #   ISPCLEAN.LMD（画质与录制时长优化）
 │   └── mp4lite_4k60/    #   LITE60.LMD（MP4 Lite 4K 59.94p 50Mbps）
 └── _template/           # 新增 L1 功能脚手架
 ```
+
+[Lumen 四分类机内菜单](../docs/02-plugin-arch/150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v10.md) 使用原厂 Fn 或我的菜单入口。画质、拍摄、显示、扩展固定在左侧。新 Core 和菜单插件只需更新 SD 卡。用 `python3 mods/build.py --features all --all-plugins DIR` 构建 LUMEN、七个可重定位插件和 LIST.TXT，使用本地 V3.7 与 S1M2E 素材。请在独立的构建目录生成文件，保留已有卡上的启停选择。
 
 使用 `python3 mods/build.py --features all --osd-plugins DIR` 构建配套的 LUMEN、ISP、Flash 和 SHUTTER 模块。快门声素材放在 `/LUMIX/SHUTTER/`，格式约束与 QEMU 验证见 [SHUTTER 插件说明](plugins/shutter_sound/README.md)。
 
@@ -34,7 +36,7 @@ python3 mods/build.py --list
 
 # 运行全套主机单测与静态防回归测试（含全部 L3 插件编译验证）
 python3 -m unittest mods/test_mods.py mods/sd_loader/tests/test_sd_loader.py mods/sd_loader/tests/test_plugin_arch.py \
-  tools/tests/test_boot_guard.py tools/tests/test_opensource_hygiene.py mods/plugins/shutter_sound/test_shutter_sound.py
+  tools/tests/test_boot_guard.py tools/tests/test_opensource_hygiene.py mods/plugins/flash_fast/test_flash_fast.py mods/plugins/shutter_sound/test_shutter_sound.py
 
 # 一键打包纯 L1 底座固件（密钥从本地 research/keys/KEY_DC-S5M2.txt 读取，勿入库）
 python3 mods/build.py --key "$(cat research/keys/KEY_DC-S5M2.txt)" \

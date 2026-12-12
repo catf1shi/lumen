@@ -79,7 +79,8 @@
 | **S5M2 插件开发标准与受保护设置自动记忆回退规范（Core ABI v6）** | [docs/142](docs/01-specs/142-S5M2插件开发标准与受保护设置自动记忆回退规范.md) |
 | **S1M2E ARRI LogC3 色彩管线定位与 S5M2 L3 插件移植（`LOGC3.LMD`）** | [docs/143](docs/02-plugin-arch/143-S1M2E-ARRI-LogC3色彩管线与S5M2插件移植.md) |
 | **插件基础设施 ABI v7（`service_register` / `--reloc`）与 `PS_MGR` 照片格调服务重构** | [docs/144](docs/02-plugin-arch/144-S5M2插件基础设施ABI7与PS_MGR照片格调服务重构.md) |
-| **机内 OpenVG/FDL OSD 与下拉选项列表（ABI v9）、原生 Fn 集成与 `ISP_CLEAN` 插件实现** | [docs/145](docs/02-plugin-arch/145-S5M2-P13机内OSD框架与Fn快捷键集成及ISP_CLEAN插件实现.md) |
+| **Lumen 四分类菜单、双主题无彩色高亮、插件行注册（Core ABI v10）与全套 SD 构建和验证** | [docs/150](docs/02-plugin-arch/150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v10.md)、[网页原型与 Chromium 回归](web/README.md#回归) |
+| **机内 OpenVG/FDL、原生 Fn 与选项接口的实证基础** | [docs/145](docs/02-plugin-arch/145-S5M2-P13机内OSD框架与Fn快捷键集成及ISP_CLEAN插件实现.md) |
 | **`PS_MGR` 与 A2/LogC3 深度 ISP 审计修复记录（Path B 缓存键 / 热重载）** | [docs/148](docs/02-plugin-arch/148-PS_MGR与A2_LogC3深度ISP审计与修复记录.md) |
 | **S5M2 电子快门声、原厂 PCM 与 SD 替换插件** | [docs/31](docs/03-features/31-S5M2换音效可行性.md)、[SHUTTER 使用与实证](mods/plugins/shutter_sound/README.md) |
 | **闪光灯提速插件 `FLSHFST.LMD`（真机实测 7.30 fps + Gap A/B 与 LCD 升频交接）** | [docs/149](docs/02-plugin-arch/149-闪光灯提速插件FLSHFST交接-2026-12-12.md) |
@@ -102,8 +103,9 @@
 ## 脚本速查（`mods/` 功能脚本 vs `tools/` 通用工具）
 
 - **固件功能脚本（`mods/`）**：
-  - 统一打包与回归：`mods/build.py`（`--osd-plugins DIR` / `--list` / `--features all` / `--loader1-optA` / `--real-hardware`）、`mods/verify_qemu.py`、`mods/test_mods.py`
+  - 统一打包与回归：`mods/build.py`（`--all-plugins DIR` / `--osd-plugins DIR` / `--list` / `--features all` / `--loader1-optA` / `--real-hardware`）、`mods/verify_qemu.py`（`--verify-osd-isp` / `--verify-lumen-restore` / `--preview-tabs --lumen-zh` / `--lumen-scenario`）、`mods/test_mods.py`
   - L1+L2 微加载器底座与 Core ABI：`mods/sd_loader/`（测试与测试插件：`mods/sd_loader/tests/`；新 L1 脚手架：`mods/_template/`）
+  - 机内菜单与绘制：`mods/sd_loader/s5m2_ui_{menu,mgr,lumen,icons,render}.h`，L3 调用 `osd_register_page()` 后按需调用 `osd_place_rows()`
   - L3 共享服务与功能插件：`mods/photo_style_mgr/`（含 `openvg_glyph.py`）、`mods/plugins/{cinelike_a2,arri_logc3,mp4lite_4k60,isp_clean,flash_fast,shutter_sound}/`
 - **通用工具脚本（`tools/`）**：
   - 容器打包与写卡（`tools/packaging/`）：`build_package.py`、`build_lmod.py`、`put_package_on_card.py`、`patch_program_rfs1.py`、`upd_oracle.py`、`upd_extract.py`（[docs/118](docs/04-firmware-crypto/118-固件全量解密导出-工具与验证.md)）、`s9_unpack.py`、`release_manager.py`（[docs/RELEASES.md](docs/RELEASES.md)）

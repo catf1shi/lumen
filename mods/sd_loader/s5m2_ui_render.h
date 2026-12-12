@@ -80,22 +80,9 @@ static inline int ui_is_zh_font(void)
 #define S5_EGL_DRAW                      0x3059
 #define S5_EGL_OPENVG_API                0x30A1u
 
-/* Monochrome Outline + Warm-Orange Accent Palette (OpenVG 0xRRGGBBAA) */
-#define COL_BG_OPAQUE       0x000000FFu
-#define COL_BG_TRANS        0x000000B8u
-#define COL_ACTIVE          0x202427FFu
-#define COL_ACTIVE_TRANS    0x202427CCu
-#define COL_POP             0x24282BFFu
-#define COL_TEXT_PRIMARY    0xF6F6F2FFu
-#define COL_TEXT_SECONDARY  0xBAC0C1FFu
-#define COL_TEXT_MUTED      0x7E868AFFu
-#define COL_LINE            0x3C4346FFu
-#define COL_FOCUS           0xC6D0D1FFu
-#define COL_ACCENT          0xFFC594FFu
-#define COL_RED             0xE5384FFFu
-#define COL_RED_BG          0x3D0A12F5u
-#define COL_RED_TEXT        0xFF8F9FFFu
-#define COL_HUD_BG          0x000000B8u
+/* Opaque so the live image cannot tint the HUD. */
+#define COL_HUD_BG          S5M2_OSD_GRAY(0x20, 0xff)
+#define COL_HUD_EDGE        S5M2_OSD_GRAY(0x92, 0xff)
 
 static inline u32 ui_rgba_to_vg(u32 rgba)
 {
@@ -406,6 +393,8 @@ static inline void ui_u16_append_hex(u16 *dst, u32 *pos, u32 cap, u64 v, u32 min
     dst[*pos] = 0u;
 }
 
+#include "s5m2_ui_menu.h"
+
 /* ---- OpenVG Rect + Native FDL Text Primitives ---- */
 
 static inline int ui_vg_begin_frame(struct s5m2_ui_state *ui)
@@ -668,7 +657,7 @@ static inline int ui_draw_cell_text(struct s5m2_ui_state *ui, int left, int righ
         }
     }
     width = (units * size + UI_FDL_EM - 1) / UI_FDL_EM;
-    x = align_right ? right - width : left;
+    x = align_right == 2 ? left + (room-width)/2 : align_right ? right-width : left;
     ui_vg_draw_text(ui, x, cy - size / 2, size, str, color, 0u);
     return x;
 }
@@ -770,263 +759,19 @@ static inline void ui_vg_stroke_rrect(struct s5m2_ui_state *ui,
     ui_vg_draw_batched(ui, segs, ns, coords, rgba8888);
 }
 
-static inline void ui_vg_stroke_rect(struct s5m2_ui_state *ui,
-                                     int x, int y, int w, int h, int t, u32 rgba8888)
+#include "s5m2_ui_icons.h"
+#include "s5m2_ui_lumen.h"
+
+/* Older SD plugins can still supply colored ink. Read the dot's opt-in
+ * marker before resolving the actual paint for the LCD. */
+static inline u32 ui_hud_ink(u32 rgba, u32 fallback)
 {
-    u8 segs[20];
-    u32 coords[32];
-    int ns = 0, nf = 0;
-    if (w <= 0 || h <= 0 || t <= 0)
-        return;
-    ui_vg_append_rect_verts(segs, coords, &ns, &nf, x, y, w, t);
-    ui_vg_append_rect_verts(segs, coords, &ns, &nf, x, y + h - t, w, t);
-    if (h > 2 * t) {
-        ui_vg_append_rect_verts(segs, coords, &ns, &nf, x, y + t, t, h - 2 * t);
-        ui_vg_append_rect_verts(segs, coords, &ns, &nf, x + w - t, y + t, t, h - 2 * t);
-    }
-    ui_vg_draw_batched(ui, segs, ns, coords, rgba8888);
+    u32 opaque = rgba | 0xffu;
+    return opaque == S5M2_OSD_GRAY(rgba >> 24, 0xff) ? opaque : fallback;
 }
 
-static inline void ui_vg_draw_chevron_right(struct s5m2_ui_state *ui, int x, int y, u32 rgba)
-{
-    static const u8 segs[7] = { 0x02u, 0x04u, 0x04u, 0x04u, 0x04u, 0x04u, 0x00u };
-    u32 coords[12];
-    coords[0]  = s5m2_f32_from_i32(x);     coords[1]  = s5m2_f32_from_i32(y);
-    coords[2]  = s5m2_f32_from_i32(x + 2); coords[3]  = coords[1];
-    coords[4]  = s5m2_f32_from_i32(x + 7); coords[5]  = s5m2_f32_from_i32(y + 6);
-    coords[6]  = coords[2];                coords[7]  = s5m2_f32_from_i32(y + 12);
-    coords[8]  = coords[0];                coords[9]  = coords[7];
-    coords[10] = s5m2_f32_from_i32(x + 5); coords[11] = coords[5];
-    ui_vg_draw_batched(ui, segs, 7, coords, rgba);
-}
-
-static inline void ui_vg_draw_chevron_down(struct s5m2_ui_state *ui, int x, int y, u32 rgba)
-{
-    static const u8 segs[7] = { 0x02u, 0x04u, 0x04u, 0x04u, 0x04u, 0x04u, 0x00u };
-    u32 coords[12];
-    coords[0]  = s5m2_f32_from_i32(x);      coords[1]  = s5m2_f32_from_i32(y);
-    coords[2]  = s5m2_f32_from_i32(x + 6);  coords[3]  = s5m2_f32_from_i32(y + 5);
-    coords[4]  = s5m2_f32_from_i32(x + 12); coords[5]  = coords[1];
-    coords[6]  = coords[4];                 coords[7]  = s5m2_f32_from_i32(y + 2);
-    coords[8]  = coords[2];                 coords[9]  = s5m2_f32_from_i32(y + 7);
-    coords[10] = coords[0];                 coords[11] = coords[7];
-    ui_vg_draw_batched(ui, segs, 7, coords, rgba);
-}
-
-static inline void ui_vg_draw_tab_icon(struct s5m2_ui_state *ui, u32 kind,
-                                       int x, int y, u32 color)
-{
-    if (kind == 2u) {
-        ui_vg_fill_rect(ui, x + 9, y + 6, 13, 2, color);
-        ui_vg_fill_rect(ui, x + 2, y + 16, 13, 2, color);
-        ui_vg_stroke_rrect(ui, x + 2, y + 3, 8, 8, 4, 2, color);
-        ui_vg_stroke_rrect(ui, x + 14, y + 13, 8, 8, 4, 2, color);
-    } else if (kind == 1u) {
-        /* 2x2 rounded outline grid for built-in Mods manager tab */
-        ui_vg_stroke_rrect(ui, x + 2,  y + 2,  9, 9, 2, 2, color);
-        ui_vg_stroke_rrect(ui, x + 13, y + 2,  9, 9, 2, 2, color);
-        ui_vg_stroke_rrect(ui, x + 2,  y + 13, 9, 9, 2, 2, color);
-        ui_vg_stroke_rrect(ui, x + 13, y + 13, 9, 9, 2, 2, color);
-    } else {
-        /* The six blade edges meet around an open hexagon inside the rim. */
-        static const u8 blades[6][8] = {
-            {  9,  7, 22,  7, 22,  9, 10,  9 },
-            { 15,  7, 21, 17, 20, 19, 14,  9 },
-            { 16, 12, 18, 12, 12, 23, 10, 22 },
-            { 14, 15, 15, 17,  2, 17,  2, 15 },
-            { 10, 15,  9, 17,  3,  7,  4,  5 },
-            {  6, 12, 12,  1, 14,  2,  8, 12 }
-        };
-        u8 segs[30];
-        u32 coords[48];
-        int i, j;
-        ui_vg_stroke_rrect(ui, x, y, 24, 24, 12, 2, color);
-        for (i = 0; i < 6; i++) {
-            for (j = 0; j < 4; j++) {
-                segs[5 * i + j] = j ? 0x04u : 0x02u;
-                coords[8 * i + 2 * j] = s5m2_f32_from_i32(x + blades[i][2 * j]);
-                coords[8 * i + 2 * j + 1] = s5m2_f32_from_i32(y + blades[i][2 * j + 1]);
-            }
-            segs[5 * i + 4] = 0x00u;
-        }
-        ui_vg_draw_batched(ui, segs, 30, coords, color);
-    }
-}
-
-static inline void ui_draw_toggle_pill(struct s5m2_ui_state *ui, int right, int cy,
-                                       int on, u32 color)
-{
-    ui_vg_stroke_rrect(ui, right - 48, cy - 13, 48, 26, 13, 2, color);
-    ui_vg_fill_rrect(ui, on ? right - 20 : right - 42, cy - 7, 14, 14, 7, color);
-}
-
-static inline int ui_value_is_active(const u16 *s)
-{
-    /* ISP Clean spells the preset's off state 关闭 and the toggle's off state 关. */
-    return s && *s &&
-           !(s[0] == 'O' && s[1] == 'F' && s[2] == 'F' && !s[3]) &&
-           !(s[0] == u'关' && (!s[1] || (s[1] == u'闭' && !s[2])));
-}
-
-/* Callback signature to query built-in tabs provided by s5m2_ui_mgr.h */
-typedef u32 (*ui_tab_count_fn)(struct s5m2_ui_state *ui, u32 tab);
-typedef int (*ui_tab_item_fn)(struct s5m2_ui_state *ui, u32 tab, u32 idx,
-                              struct s5m2_osd_item_view *out,
-                              u16 *scratch, u32 scratch_cap);
-typedef void (*ui_tab_info_fn)(struct s5m2_ui_state *ui, u32 tab,
-                               const u16 **out_title, const u16 **out_sub,
-                               u32 *out_badge_cnt);
-
-#define S5M2_UI_BUILTIN_TABS 2u
-
-static inline void ui_render_full_osd(struct s5m2_ui_state *ui,
-                                      ui_tab_count_fn fn_cnt,
-                                      ui_tab_item_fn fn_item,
-                                      ui_tab_info_fn fn_info)
-{
-    enum { max_vis = 6, list_y = 80, pitch = 87, row_x = 290, row_w = 646,
-           label_x = 304, control_right = 922 };
-    u32 total_tabs = ui->page_count + S5M2_UI_BUILTIN_TABS;
-    u32 row_cnt, vis_cnt, last_start, t, r;
-    int nav_pitch = 592 / (int)total_tabs;
-    int nav_focus = ui->focus_pane == S5M2_UI_FOCUS_NAV;
-    u16 scratch[128];
-
-    if (ui->active_tab >= total_tabs)
-        ui->active_tab = 0u;
-    row_cnt = fn_cnt(ui, ui->active_tab);
-
-    /* The existing viewport clear supplies the black background for both panes. */
-    ui_vg_fill_rect(ui, 266, 24, 1, 592, COL_LINE);
-    if (nav_pitch > 84)
-        nav_pitch = 84;
-    for (t = 0u; t < total_tabs; t++) {
-        const u16 *sec_title, *sub;
-        u32 badge_count;
-        int top = 24 + (int)t * nav_pitch;
-        int height = nav_pitch - 6;
-        int cy = top + height / 2;
-        int active = t == ui->active_tab;
-        fn_info(ui, t, &sec_title, &sub, &badge_count);
-        if (active) {
-            ui_vg_fill_rrect(ui, 20, top, 232, height, 5, COL_ACTIVE);
-            ui_vg_stroke_rrect(ui, 20, top, 232, height, 5,
-                               nav_focus ? 2 : 1, nav_focus ? COL_ACCENT : COL_FOCUS);
-            ui_draw_cell_text(ui, label_x, control_right, 45, 32u, sec_title, COL_TEXT_PRIMARY, 0);
-        }
-        u32 icon_kind = (t < ui->page_count) ? 0u : ((t == ui->page_count) ? 1u : 2u);
-        ui_vg_draw_tab_icon(ui, icon_kind, 35, cy - 12,
-                            active ? COL_ACCENT : COL_TEXT_PRIMARY);
-        ui_draw_cell_text(ui, 72, 218, cy, 28u, sec_title, COL_TEXT_PRIMARY, 0);
-        ui_vg_draw_chevron_right(ui, 230, cy - 6, active ? COL_ACCENT : COL_TEXT_SECONDARY);
-    }
-
-    vis_cnt = row_cnt < max_vis ? row_cnt : max_vis;
-    last_start = row_cnt - vis_cnt;
-    if (ui->selected_row >= row_cnt)
-        ui->selected_row = row_cnt ? row_cnt - 1u : 0u;
-    if (ui->scroll_top > last_start)
-        ui->scroll_top = last_start;
-    if (ui->selected_row < ui->scroll_top)
-        ui->scroll_top = ui->selected_row;
-    if (ui->selected_row - ui->scroll_top >= max_vis)
-        ui->scroll_top = ui->selected_row - max_vis + 1u;
-
-    for (r = 0u; r < vis_cnt; r++) {
-        struct s5m2_osd_item_view item = {0};
-        u32 idx = ui->scroll_top + r;
-        int top = list_y + (int)r * pitch;
-        int cy = top + pitch / 2;
-        int right = control_right;
-        u32 color = COL_TEXT_SECONDARY;
-        if (fn_item(ui, ui->active_tab, idx, &item, scratch, 128u) != 0)
-            continue;
-        if (idx == ui->selected_row) {
-            ui_vg_fill_rrect(ui, row_x, top, row_w, pitch, 5, COL_ACTIVE);
-            if (!nav_focus)
-                ui_vg_stroke_rrect(ui, row_x, top, row_w, pitch, 5, 1, COL_FOCUS);
-        } else if (r + 1u < vis_cnt && idx + 1u != ui->selected_row) {
-            ui_vg_fill_rect(ui, row_x, top + pitch - 1, row_w, 1, COL_LINE);
-        }
-
-        if (item.val_kind == S5M2_OSD_VAL_TOGGLE) {
-            color = item.is_on ? COL_ACCENT : COL_TEXT_SECONDARY;
-            ui_draw_toggle_pill(ui, right, cy, item.is_on, color);
-            right -= 60;
-        } else if (item.val_kind == S5M2_OSD_VAL_PRESET || item.val_kind == S5M2_OSD_VAL_ACTION) {
-            if (ui_value_is_active(item.val_u16))
-                color = COL_ACCENT;
-            if (item.val_kind == S5M2_OSD_VAL_ACTION)
-                ui_vg_draw_chevron_right(ui, right - 9, cy - 6, color);
-            else
-                ui_vg_draw_chevron_down(ui, right - 12, cy - 3, color);
-            right -= 26;
-        } else if (ui->active_tab >= ui->page_count && item.badge_color == S5M2_OSD_BADGE_GREEN) {
-            color = COL_ACCENT;
-        }
-        /* The value gets up to 370 px (Core Runtime); shorter values give the
-         * width back to the name. Keep a gutter before every value/control. */
-        int value_x = ui_draw_cell_text(ui, 552, right, cy, 26u, item.val_u16, color, 1);
-        ui_draw_cell_text(ui, label_x, value_x - 24, cy, 29u, item.name_u16, COL_TEXT_PRIMARY, 0);
-    }
-
-    if (last_start) {
-        int track_h = max_vis * pitch;
-        int thumb_h = (int)((u32)track_h * max_vis / row_cnt);
-        if (thumb_h < 12)
-            thumb_h = 12;
-        int offset = (int)((u64)ui->scroll_top * (u32)(track_h - thumb_h) / last_start);
-        ui_vg_fill_rect(ui, 948, list_y, 2, track_h, COL_LINE);
-        ui_vg_fill_rect(ui, 948, list_y + offset, 2, thumb_h, COL_FOCUS);
-    }
-
-    if (ui->option_open) {
-        struct s5m2_osd_item_view item = {0};
-        u32 cursor = ui->option_cursor;
-        if (!fn_item(ui, ui->active_tab, ui->selected_row, &item, scratch, 128) &&
-            item.options && cursor < item.option_count) {
-            u32 visible = item.option_count < 6 ? item.option_count : 6;
-            u32 first = cursor < visible ? 0 : cursor - visible + 1;
-            int height = 96 + (int)visible * 58;
-            int top = list_y + (int)(ui->selected_row - ui->scroll_top) * pitch;
-            if (top + height > 612) top = 612 - height;
-            ui_vg_fill_rrect(ui, 435, top, 495, height, 6, COL_BG_OPAQUE);
-            ui_vg_stroke_rrect(ui, 435, top, 495, height, 6, 2, COL_FOCUS);
-            ui_draw_cell_text(ui, 459, 908, top + 26, 26, item.name_u16, COL_TEXT_PRIMARY, 0);
-            for (u32 j = 0; j < visible; ++j) {
-                u32 i = first + j;
-                int y = top + 52 + (int)j * 58;
-                if (i == cursor)
-                    ui_vg_stroke_rrect(ui, 445, y, 475, 56, 5, 2, COL_ACCENT);
-                if (i == item.current_option)
-                    ui_vg_fill_rect(ui, 455, y + 23, 8, 8, COL_ACCENT);
-                ui_draw_cell_text(ui, 476, 904, y + 28, 28, item.options[i], COL_TEXT_PRIMARY, 0);
-            }
-            ui_draw_cell_text(ui, 456, 908, top + height - 21, 20,
-                ui_is_zh_font() ? u"SET 确认    返回 取消" : u"SET  Select     Back  Cancel",
-                COL_TEXT_SECONDARY, 0);
-        }
-    }
-    if (ui->diag_active != 0u) {
-        u16 dbuf[96];
-        u32 dp = 0u;
-        ui_vg_fill_rrect(ui, 20, 564, 916, 64, 5, COL_RED_BG);
-        ui_vg_fill_rect(ui, 20, 564, 916, 2, COL_RED);
-        ui_vg_draw_text(ui, 34, 572, 21u, u"PATCH REJECTED", COL_RED_TEXT, 0u);
-        ui_draw_cell_text(ui, 239, control_right, 583, 21u,
-                          ui->diag_title[0] ? ui->diag_title :
-                          (ui_is_zh_font() ? u"校验失败" : u"VERIFY FAILED"), COL_TEXT_PRIMARY, 0);
-
-        dbuf[0] = 0u;
-        ui_u16_append_ascii(dbuf, &dp, 96u, "VA=");
-        ui_u16_append_hex(dbuf, &dp, 96u, ui->diag_va, 9u);
-        ui_u16_append_ascii(dbuf, &dp, 96u, "  EXP=");
-        ui_u16_append_hex(dbuf, &dp, 96u, (u64)ui->diag_expect, 8u);
-        ui_u16_append_ascii(dbuf, &dp, 96u, "  ACT=");
-        ui_u16_append_hex(dbuf, &dp, 96u, (u64)ui->diag_actual, 8u);
-        ui_vg_draw_text(ui, 34, 600, 19u, dbuf, COL_TEXT_PRIMARY, 0u);
-    }
-}
+/* IEEE-754 bits of the two panel levels (255/255 and 35/255), no FP registers. */
+static const u32 ui_panel_f32[2] = {0x3f800000u, 0x3e0c8c8du};
 
 static inline u32 ui_count_qualifying_huds(struct s5m2_ui_state *ui)
 {
@@ -1035,7 +780,7 @@ static inline u32 ui_count_qualifying_huds(struct s5m2_ui_state *ui)
     if (!ui || ui->hud_count == 0u)
         return 0u;
     for (i = 0u; i < S5M2_OSD_MAX_HUDS; i++) {
-        u32 dot_col = COL_ACCENT, txt_col = COL_TEXT_PRIMARY;
+        u32 dot_col = S5M2_HUD_DOT(0xff), txt_col = S5M2_HUD_TEXT;
         int len;
         if (!ui->huds[i].active || !ui->huds[i].desc.format_hud)
             continue;
@@ -1055,7 +800,7 @@ static inline void ui_render_hud_pills(struct s5m2_ui_state *ui)
     u16 buf[64];
     u32 i, drawn = 0u;
     for (i = 0u; i < S5M2_OSD_MAX_HUDS; i++) {
-        u32 dot_col = COL_ACCENT, txt_col = COL_TEXT_PRIMARY;
+        u32 dot_col = S5M2_HUD_DOT(0xff), txt_col = S5M2_HUD_TEXT;
         int len, x, y, w, h;
         if (!ui->huds[i].active || !ui->huds[i].desc.format_hud)
             continue;
@@ -1071,17 +816,16 @@ static inline void ui_render_hud_pills(struct s5m2_ui_state *ui)
         w = 360;
         h = 40;
         ui_vg_fill_rrect(ui, x, y, w, h, 10, COL_HUD_BG);
-        ui_vg_stroke_rrect(ui, x, y, w, h, 10, 1, COL_LINE);
-        ui_vg_fill_rrect(ui, x + 16, y + 15, 10, 10, 5, dot_col | 0xFFu);
-        (void)ui_draw_cell_text(ui, x + 36, x + w - 16, y + 20, 22u, buf, txt_col, 0);
+        ui_vg_stroke_rrect(ui, x, y, w, h, 10, 1, COL_HUD_EDGE);
+        ui_vg_fill_rrect(ui, x + 16, y + 15, 10, 10, 5, ui_hud_ink(dot_col, S5M2_HUD_DOT(0xff)));
+        (void)ui_draw_cell_text(ui, x + 36, x + w - 16, y + 20, 22u, buf,
+                                ui_hud_ink(txt_col, S5M2_HUD_TEXT), 0);
         drawn++;
     }
 }
 
 static inline u32 ui_render_on_swap(struct s5m2_ui_state *ui, void *dpy, void *surf,
-                                    ui_tab_count_fn fn_cnt,
-                                    ui_tab_item_fn fn_item,
-                                    ui_tab_info_fn fn_info)
+                                    const struct s5m2_ui_mgr_ops *ops)
 {
     void *lcd_surf, *gmw_ctx, *gmw_dpy, *win0, *tls;
     int old_scissor, old_mask, old_ctrans, old_mmode, old_blend, old_fill, old_sjoin;
@@ -1167,8 +911,9 @@ static inline u32 ui_render_on_swap(struct s5m2_ui_state *ui, void *dpy, void *s
     ui->last_vg_text_rc = 0u;
 
     if (ui->open != 0u) {
-        static const u32 k_clear_black[4] = { 0u, 0u, 0u, 0x3F800000u };
-        ((fn_vg_setfv_t)VA_VG_SETFV)(S5_VG_CLEAR_COLOR, 4, k_clear_black);
+        u32 gray = ui_panel_f32[!!ui->dark];
+        const u32 clear[4] = {gray, gray, gray, 0x3f800000u};
+        ((fn_vg_setfv_t)VA_VG_SETFV)(S5_VG_CLEAR_COLOR, 4, clear);
         ((fn_vg_clear_t)VA_VG_CLEAR)(0, 320, 960, 640);
     }
 
@@ -1179,7 +924,7 @@ static inline u32 ui_render_on_swap(struct s5m2_ui_state *ui, void *dpy, void *s
     }
 
     if (ui->open != 0u)
-        ui_render_full_osd(ui, fn_cnt, fn_item, fn_info);
+        ui_render_full_osd(ui, ops);
     else
         ui_render_hud_pills(ui);
     /* Synchronously stall GC355 before eglSwapBuffers so DISP GR1 never scans out an unfinished/black buffer. */

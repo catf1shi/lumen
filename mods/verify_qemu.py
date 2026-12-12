@@ -291,7 +291,9 @@ def cmd_install(args) -> int:
                         if w is not None:
                             print("version page:", w, flush=True)
                             break
+                    assert w is not None, "Firmware Version page not reached"
                     time.sleep(1.5)
+                    _shot(cam, out, "01-firmware-version")
                     w = None
                     for attempt in range(2):
                         menu.tap("ret")
@@ -300,6 +302,7 @@ def cmd_install(args) -> int:
                             break
                         print(f"retry ret on version page ({attempt+1})", flush=True)
                     assert w is not None, "No Start update dialog!"
+                    _shot(cam, out, "02-start-update")
                     menu.tap("left")
                     time.sleep(0.6)
                     init_mtime = nand.stat().st_mtime
@@ -479,6 +482,408 @@ def check_shutter_pcm(cam, out: Path, raw_path: Path, powered_off: bool) -> None
           flush=True)
 
 
+class LumenProbe:
+    """QMP button input, S5UI telemetry and real LCD frames. No guest writes."""
+
+    UI = 0x402C00000
+    LIMIT = 0x41CF7F9B4
+    NR = 0x41DA61544
+
+    def __init__(self, cam, menu, out):
+        self.cam, self.menu, self.out = cam, menu, out
+
+    def state(self):
+        pane, tab, row = self.cam.words(self.UI + 32, 3)
+        picker, option, page, parent, dialog, accept, dark, notice = self.cam.words(OSD_OPTION_STATE_PA, 8)
+        return (tab, page, row, pane, picker, option, dialog, accept, dark, notice)
+
+    def press(self, *keys):
+        for key in keys:
+            # The ADC can produce a repeated direction under TCG load.
+            # Correct a missed/repeated step by reading the actual focus,
+            # never replay a delivered toggle or destructive confirmation.
+            tab, page, row, pane, picker, opt, dialog, *_ = self.state()
+            field = target = None
+            if key in ("up", "down") and not dialog:
+                step = 1 if key == "down" else -1
+                if picker:
+                    field, target = 5, opt + step
+                elif not pane:
+                    field, target = 0, (tab + step) % 4
+                else:
+                    n = {0: 4, 1: 3, 2: 2, 3: 4, 4: 5, 5: 5, 6: 5, 7: 6}[page or tab]
+                    field, target = 2, (row + step) % n
+            for attempt in range(4):
+                # MENU/SET has a separate scan cycle from the ADC d-pad.
+                # Hold it through several polls. Core only accepts its press edge.
+                was_open, = self.cam.words(self.UI+16, 1)
+                received, = self.cam.words(self.UI+56, 1)
+                hold = 0.045 if key in ("up", "down", "left", "right") else 0.085
+                _short_tap_wait(self.cam, self.out, key, hold, 0.8, 3.0)
+                actual = self.state()
+                if key == "tab":
+                    if self.cam.words(self.UI+16, 1)[0] != was_open:
+                        break
+                    continue
+                if field is None:
+                    if not dialog and self.cam.words(self.UI+56, 1)[0] == received:
+                        print("    no guest key packet for", key, flush=True)
+                        continue
+                    break
+                if actual[field] == target:
+                    break
+                key = "down" if actual[field] < target else "up"
+            else:
+                raise AssertionError((field, target, actual))
+            print("    key", key, actual, flush=True)
+            assert self.state()[-1] != 2, f"Lumen action failed on {key}: {self.state()}"
+
+    def expect(self, *fields):
+        actual = self.state()
+        assert actual[:len(fields)] == fields, (fields, actual)
+
+    def shot(self, name):
+        assert self.cam.words(self.UI+16, 1) == [1], "Lumen closed"
+        assert self.cam.words(self.UI+72, 1) == [0], "OpenVG error"
+        assert self.cam.words(self.UI+864, 1) == [1], "VG not ready"
+        assert self.cam.words(self.UI+65648, 1) == [0], "FDL error"
+        print("  [Lumen]", name, self.state(), flush=True)
+        png = _shot_nonblank(self.cam, self.out, name)
+        raw = png.with_suffix(".ppm").read_bytes().split(b"\n255\n", 1)[1]
+        assert len(raw) == 960*640*3
+        # Include shadows, popups and diagnostic banners in the LCD check.
+        assert raw[0::3] == raw[1::3] == raw[2::3], f"tinted Lumen frame: {name}"
+        if not self.state()[6]:
+            # Inspect both panes in addition to the neutral panel level.
+            panel = raw[3*220:3*221]
+            assert (max(panel) < 60 if self.state()[8] else min(panel) > 235), panel
+            for left, right in ((10, 210), (235, 935)):
+                lum = [raw[(y*960+x)*3+1] for y in range(70, 635, 3) for x in range(left, right, 3)]
+                assert max(lum)-min(lum) > 100, f"blank pane: {name}"
+        return raw
+
+    def tab(self, target):
+        if self.state()[1]:
+            self.press("esc")
+        if self.state()[3]:
+            self.press("esc")
+        self.press(*(["down"]*((target-self.state()[0]) % 4)))
+        self.expect(target, 0)
+        # SET is edge-triggered. Holding RIGHT can also enter the
+        # highlighted subpage during the same ADC scan sequence.
+        for _ in range(3):
+            if self.state()[3]:
+                break
+            self.press("ret")
+        self.expect(target, 0)
+        assert self.state()[3] == 1
+
+    def open_picker(self, tab, page, row, current):
+        # A missed SET must never turn a choice into a toggle on the next row.
+        for _ in range(3):
+            self.expect(tab, page, row, 1, 0)
+            assert self.state()[6] == 0
+            self.press("ret")
+            if self.state()[4]:
+                break
+        self.expect(tab, page, row, 1, 1, current)
+
+    def assert_word(self, where, expected):
+        actual, = self.cam.words(where, 1)
+        assert actual == expected, f"{where:#x} = {actual:#x}, expected {expected:#x}"
+
+    def set_switch(self, key, where, expected):
+        # The two direction keys are idempotent on a switch. Require the
+        # selected row to remain unchanged and check the actual RAM site.
+        original = self.state()[:5]
+        for _ in range(3):
+            self.press(key)
+            self.expect(*original)
+            if self.cam.words(where, 1)[0] == expected:
+                return
+        self.assert_word(where, expected)
+
+    def exercise(self, args):
+        self.press("down", "ret")
+        self.expect(0, 4, 0)
+        self.set_switch("left", self.NR, 0x39400023)
+        self.shot("17a-basic")
+        self.set_switch("right", self.NR, 0x52800023)
+        self.press("esc", "down", "ret")
+        self.expect(0, 5, 0)
+        self.set_switch("right", 0x41DA61254, 0x52800002)
+        self.shot("17b-advanced")
+        self.set_switch("left", 0x41DA61254, 0x39400022)
+        self.press("esc", "down", "left", "right")
+        self.expect(0, 0, 3)
+        self.assert_word(self.NR, 0x52800023)
+        self.assert_word(0x41DA61254, 0x39400022)
+        self.tab(1)
+        if args.shutter_menu:
+            self.expect(1, 0, 0)
+            self.shot("17c-shoot")
+            self.press("right")
+            self.open_picker(1, 6, 0, 0)
+            self.press("down", "ret")
+            self.expect(1, 6, 0, 1, 0, 1)
+            self.press("down", "left", "right", "down", "left", "right",
+                       "down", "left", "right", "down")
+            self.open_picker(1, 6, 4, 0)
+            self.press("down", "down")
+            self.expect(1, 6, 4, 1, 1, 2)
+            self.shot("17d-refresh")
+            self.press("ret")
+            self.open_picker(1, 6, 4, 2)
+            self.press("esc", "d")
+            assert self.state()[6:8] == (2, 0)
+            self.press("esc")
+            self.shot("17e-flash")
+            self.press("esc", "down")
+            self.open_picker(1, 0, 1, 0)
+            self.press("down")
+            self.expect(1, 0, 1, 1, 1, 1)
+            self.shot("17f-shutter-options")
+            self.press("esc")
+            self.open_picker(1, 0, 1, 0)
+            self.press("down", "ret")
+            check_shutter_pcm(self.cam, self.out, args.shutter_menu, False)
+            self.open_picker(1, 0, 1, 1)
+            self.press("down")
+            self.expect(1, 0, 1, 1, 1, 2)
+            self.press("ret")
+            self.expect(1, 0, 1, 1, 0, 2)
+            check_shutter_pcm(self.cam, self.out, args.shutter_raw, False)
+            self.press("down")
+        if not args.shutter_menu:
+            # A partial card may omit any of the rows before the limit.
+            for _ in range(4):
+                if self.state()[2] == 2:
+                    break
+                _short_tap_wait(self.cam, self.out, "down", 0.04, 0.75, 2.5)
+        self.expect(1, 0, 2)
+        self.set_switch("right", self.LIMIT, 0xD503201F)
+        self.shot("17g-shoot-selected")
+        self.tab(2)
+        if args.shutter_menu:
+            self.expect(2, 0, 0)
+            self.press("right", "down")
+        elif self.state()[2] == 0:
+            self.press("down")
+        self.expect(2, 0, 1)
+        self.shot("18-light")
+        assert self.state()[8] == 0
+        self.press("right")
+        assert self.state()[8] == 1
+        self.shot("18a-dark")
+        self.tab(3)
+        self.shot("18b-extensions")
+        self.press("ret")
+        self.expect(3, 7)
+        self.shot("18c-plugins")
+        if args.shutter_menu:
+            self.press("down", "down", "down", "down", "ret")
+            self.expect(3, 7, 4)
+            self.shot("18d-pending")
+            self.press("d", "right")
+            assert self.state()[6:8] == (4, 1)
+            self.shot("18e-restart")
+            self.press("esc", "ret", "d")
+            assert self.state()[6] == 0
+        self.press("esc", "down", "ret")
+        self.expect(3, 8)
+        self.shot("18f-guard")
+        self.press("esc", "down", "ret")
+        self.expect(3, 9)
+        self.shot("18g-status")
+        frames, = self.cam.words(self.UI+52, 1)
+        self.press("d")
+        self.assert_word(self.UI+76, 1)
+        assert self.cam.words(self.UI+52, 1)[0] > frames
+        if args.core_ledger_pa:
+            self.assert_word(args.core_ledger_pa + 0x4A0 + 7*4, 1)
+        self.shot("19-osd-diag-banner")
+        self.press("d", "esc", "down", "ret", "right")
+        self.assert_word(self.UI+76, 0)
+        assert self.state()[6:8] == (3, 1)
+        self.shot("19b-confirm")
+        self.press("esc")
+        self.assert_word(self.NR, 0x52800023)
+        self.assert_word(self.LIMIT, 0xD503201F)
+        self.shot("20-osd-system-tab")
+        self.press("tab")
+
+    def check_hud(self, name, enabled):
+        raw = (self.out / (name + ".ppm")).read_bytes().split(b"\n255\n", 1)[1]
+        center = (94*960+321)*3
+        dot = list(raw[center:center+3])
+        text_px = sum(raw[(y*960+x)*3+1] > 170 for y in range(80,108) for x in range(335,590))
+        print(f"  [Burst HUD] {name} dot={dot} text_px={text_px}", flush=True)
+        if enabled:
+            assert dot == [237, 237, 237] and text_px > 100
+            # Only the HUD belongs to Lumen. The rest is the native viewfinder.
+            hud = b"".join(raw[(y*960+310)*3:(y*960+650)*3] for y in range(74,114))
+            assert hud[0::3] == hud[1::3] == hud[2::3], f"tinted HUD: {name}"
+        else:
+            assert dot == [0, 0, 0] and not text_px
+
+    def restored(self):
+        self.check_hud("01-boot-video-liveview", True)
+        self.expect(0, 0, 0, 1)
+        assert self.state()[8] == 1
+        self.assert_word(self.LIMIT, 0xD503201F)
+        self.shot("02-boot2a-osd-restored")
+        self.tab(1)
+        self.shot("03-boot2a-shooting")
+        self.press("ret")
+        self.open_picker(1, 6, 0, 1)
+        self.press("esc", "up")
+        self.open_picker(1, 6, 4, 2)
+        self.press("esc")
+        self.shot("04-boot2a-flash")
+        self.tab(2)
+        self.shot("05-boot2a-display")
+        self.press("tab")
+
+    def reset_disable(self):
+        """Destructive UI paths. Only use on a disposable copy of the Boot2A SD."""
+        self.expect(0, 0, 0, 1)
+        self.assert_word(self.NR, 0x52800023)
+        self.tab(1)
+        self.press("up", "right")
+        self.assert_word(self.LIMIT, 0xD503201F)
+        self.press("tab")
+        # Turn the real QEMU mode dial. The camera event task observes the
+        # mode after the change, including when the menu is closed.
+        for key, mode, expect in (("a", 0x10, 0x52800023), ("v", 0x10B, 0x39400023)):
+            self.menu.tap(key)
+            time.sleep(3)
+            self.press("tab")
+            self.expect(0, 0, 0, 1)
+            self.assert_word(self.UI+67324, mode)
+            self.assert_word(self.NR, expect)
+            self.assert_word(self.LIMIT, 0xD503201F)
+            self.shot("mode-" + key)
+            if key == "a":
+                self.press("up", "left", "tab")
+        self.press("right", "d", "right", "ret")
+        assert self.state()[-1] == 1
+        self.assert_word(self.NR, 0x39400023)
+        self.assert_word(self.LIMIT, 0xD503201F)
+        self.shot("reset-quality")
+        self.tab(2)
+        self.press("right", "down", "right")
+        assert self.state()[8] == 1
+        self.tab(1)
+        self.press("down", "ret")
+        self.expect(1, 6, 0)
+        self.press("d", "right", "ret")
+        assert self.state()[-1] == 1
+        self.shot("reset-flash")
+        self.tab(2)
+        self.shot("hud-after-flash-reset")
+        self.tab(3)
+        self.press("up", "ret", "right", "ret")
+        assert self.state()[8:] == (1, 1)
+        self.assert_word(self.LIMIT, 0x1A801294)
+        self.shot("reset-all")
+        self.tab(1)
+        self.shot("shoot-after-reset")
+        self.tab(2)
+        self.shot("display-after-reset")
+        self.tab(3)
+        self.press("down", "ret", "down", "down", "down", "down", "ret")
+        self.expect(3, 7, 4)
+        self.shot("pending")
+        self.press("d", "right")
+        assert self.state()[6:8] == (4, 1)
+        self.shot("restart")
+        self.press("ret")
+        self.assert_word(self.UI+16, 0)
+
+    def missing_flash(self):
+        self.expect(0, 0, 0, 1)
+        assert self.state()[8] == 1
+        self.assert_word(self.NR, 0x39400023)
+        self.assert_word(self.LIMIT, 0x1A801294)
+        self.tab(1)
+        self.expect(1, 0, 1)
+        self.shot("shoot-disabled")
+        self.tab(2)
+        self.expect(2, 0, 1)
+        disabled = self.shot("hud-disabled")
+        self.tab(3)
+        # The key counter includes releases. Verify that SET actually opened
+        # the list before moving to Flash Fast or changing the saved intent.
+        for _ in range(3):
+            self.expect(3, 0, 0, 1, 0)
+            self.press("ret")
+            if self.state()[1] == 7:
+                break
+        self.expect(3, 7, 0, 1, 0)
+        self.press("down", "down", "down", "down")
+        self.expect(3, 7, 4, 1, 0)
+        self.shot("plugin-disabled")
+        self.press("right")
+        self.expect(3, 7, 4, 1, 0)
+        self.shot("pending-enable")
+        self.tab(2)
+        self.expect(2, 0, 1)
+        pending = self.shot("hud-pending")
+        # The disabled HUD row must now explain that a restart is needed.
+        first_row = slice(64*960*3, 256*960*3)
+        assert pending[first_row] != disabled[first_row], "missing HUD restart hint"
+        self.press("tab")
+
+    def preview(self):
+        self.expect(0, 0, 0, 1)
+        self.shot("02-quality")
+        self.press("down", "ret")
+        self.expect(0, 4)
+        self.shot("03-basic")
+        self.press("esc", "down", "ret")
+        self.expect(0, 5)
+        self.shot("04-advanced")
+        self.tab(1)
+        self.shot("05-shoot")
+        self.press("ret")
+        self.expect(1, 6)
+        self.shot("06-flash")
+        self.press("up", "ret")
+        self.expect(1, 6, 4, 1, 1)
+        self.shot("07-refresh")
+        self.press("esc", "esc", "down", "ret")
+        self.expect(1, 0, 1, 1, 1)
+        self.shot("08-sounds")
+        self.press("esc")
+        self.tab(2)
+        self.press("down")
+        self.expect(2, 0, 1, 1)
+        dark = self.state()[8]
+        self.shot("09-display")
+        self.press("left" if dark else "right")
+        assert self.state()[8] == 1-dark
+        self.shot("10-theme")
+        self.tab(3)
+        self.shot("11-extensions")
+        self.press("ret")
+        self.expect(3, 7)
+        self.shot("12-plugins")
+        self.press("esc", "down", "ret")
+        self.expect(3, 8)
+        self.shot("13-guard")
+        self.press("esc", "down", "ret")
+        self.expect(3, 9)
+        self.shot("14-status")
+        self.press("esc", "down", "ret")
+        assert self.state()[6:8] == (3, 0)
+        self.shot("15-confirm")
+        self.press("esc")
+        self.tab(0)
+        self.shot("16-quality-alt")
+        self.press("tab")
+        assert self.cam.words(self.UI+16, 1) == [0]
+
+
 def cmd_coldboot(args) -> int:
     emu_dir = find_emulator_dir(args.emulator_dir)
     cu, CameraMenu, Screen, CATEGORIES, ITEMS, PAGES, CYAN = _load_emu_helpers(emu_dir)
@@ -643,75 +1048,26 @@ def cmd_coldboot(args) -> int:
 
                     if args.lmod_only:
                         _shot(cam, out, "00-lmod-boot-screen")
-                    elif args.preview_tabs:
-                        import struct as _struct
-                        print("=== Standalone OSD UI Preview (DISP + Q) ===", flush=True)
-                        time.sleep(2.0)
-                        menu.tap("v")
-                        time.sleep(2.5)
-                        for _ in range(4):
+                    elif args.preview_tabs or args.lumen_scenario:
+                        # Bring up the actual language-specific FDL font via the
+                        # OEM menu. This card must have a saved Lumen Q binding.
+                        if args.lumen_zh:
+                            menu.setup_simplified_chinese()
+                            _shot(cam, out, "00-native-zh")
+                        for _ in range(6):
                             if cam.osd()[2] == 4097:
                                 break
-                            _tap_wait(cam, menu, out, "esc", 1.0, 4.0)
-                        assert cam.osd()[2] == 4097, f"Expected Video LiveView (4097), got {cam.osd()[:4]}"
-                        cam.command("pmemsave", val=args.core_ledger_pa + 0x4A0, size=32, filename=str(out / "_pv_led0.bin"))
-                        pv_lw0 = _struct.unpack("<8I", (out / "_pv_led0.bin").read_bytes())
-                        assert pv_lw0[4] == 0, f"Expected zero LiveView HUD draws when OSD closed, got {pv_lw0}"
+                            _tap_wait(cam, menu, out, "esc", 0.8, 3.0)
+                        assert cam.osd()[2] == 4097
                         _shot(cam, out, "01-preview-liveview")
-
-                        # Trigger DISP + Q fallback hotkey via QMP
-                        cam.command("input-send-event", events=[{"type": "key", "data": {"key": {"type": "qcode", "data": "d"}, "down": True}}])
-                        time.sleep(0.12)
-                        cam.command("input-send-event", events=[{"type": "key", "data": {"key": {"type": "qcode", "data": "tab"}, "down": True}}])
-                        time.sleep(0.12)
-                        cam.command("input-send-event", events=[{"type": "key", "data": {"key": {"type": "qcode", "data": "tab"}, "down": False}}])
-                        cam.command("input-send-event", events=[{"type": "key", "data": {"key": {"type": "qcode", "data": "d"}, "down": False}}])
-                        pv_lw = (0,) * 8
-                        for _ in range(14):
-                            cam.command("pmemsave", val=args.core_ledger_pa + 0x4A0, size=32, filename=str(out / "_pv_led.bin"))
-                            pv_lw = _struct.unpack("<8I", (out / "_pv_led.bin").read_bytes())
-                            if pv_lw[3] == 1 and pv_lw[4] > 0:
-                                break
-                            time.sleep(0.25)
-                        assert pv_lw[3] == 1 and pv_lw[4] > 0, f"DISP+Q did not open/render OSD: {pv_lw}"
-                        _shot_nonblank(cam, out, "02-preview-isp-stock")
-
-                        _short_tap_wait(cam, out, "ret", 0.04, 0.8, 3.5)
-                        if cam.words(OSD_OPTION_STATE_PA, 1)[0] == 1:
-                            _shot_nonblank(cam, out, "03-preview-isp-options")
-                            _short_tap_wait(cam, out, "down", 0.04, 0.7, 3.5)
-                            _short_tap_wait(cam, out, "ret", 0.04, 0.8, 3.5)
-                        time.sleep(0.3)
-                        _shot_nonblank(cam, out, "03-preview-isp-b1")
-
-                        def _pv_nav():
-                            cam.command("pmemsave", val=0x402C00020, size=12, filename=str(out / "_pv_nav.bin"))
-                            return _struct.unpack("<3I", (out / "_pv_nav.bin").read_bytes())
-
-                        def _pv_go_tab(wt: int) -> None:
-                            for _ in range(4):
-                                if _pv_nav()[0] == 0:
-                                    break
-                                _short_tap_wait(cam, out, "left", 0.04, 0.4, 2.5)
-                            for _ in range(8):
-                                p, t, r = _pv_nav()
-                                if t == wt:
-                                    break
-                                _short_tap_wait(cam, out, "down" if t < wt else "up", 0.04, 0.4, 2.5)
-                            for _ in range(4):
-                                if _pv_nav()[0] == 1:
-                                    break
-                                _short_tap_wait(cam, out, "right", 0.04, 0.4, 2.5)
-                            nav = _pv_nav()
-                            assert nav[0] == 1 and nav[1] == wt, f"Preview tab {wt} nav mismatch: {nav}"
-                            time.sleep(0.25)
-
-                        _pv_go_tab(1)
-                        _shot_nonblank(cam, out, "04-preview-fnkeys")
-                        _pv_go_tab(2)
-                        _shot_nonblank(cam, out, "05-preview-plugins")
-                        _pv_go_tab(3)
-                        _shot_nonblank(cam, out, "06-preview-system")
+                        _tap_wait(cam, menu, out, "tab", 1.1, 3.5)
+                        probe = LumenProbe(cam, menu, out)
+                        if args.lumen_scenario == "reset-disable":
+                            probe.reset_disable()
+                        elif args.lumen_scenario == "missing-flash":
+                            probe.missing_flash()
+                        else:
+                            probe.preview()
                         print("STANDALONE PREVIEW PASSED!", flush=True)
                     elif args.verify_auto_restore:
                         import struct as _struct
@@ -803,7 +1159,14 @@ def cmd_coldboot(args) -> int:
                                 assert ar_eep_mm0 == 0x039B and ar_live_mm0 == 0x039B, (
                                     f"expected restored My Menu[0]=0x039B, got ({ar_eep_mm0:#x}, {ar_live_mm0:#x})"
                                 )
-                                _tap_wait(cam, menu, out, "tab", 1.2, 4.0)
+                                if args.verify_lumen_restore:
+                                    # Check the Q press reached the guest before polling
+                                    # the ledger. A dropped host tap leaves the UI closed.
+                                    probe = LumenProbe(cam, menu, out)
+                                    probe.assert_word(probe.UI + 16, 0)
+                                    probe.press("tab")
+                                else:
+                                    _tap_wait(cam, menu, out, "tab", 1.2, 4.0)
                                 ui_lw = (0,) * 8
                                 for _ in range(10):
                                     if args.core_ledger_pa is not None:
@@ -817,7 +1180,10 @@ def cmd_coldboot(args) -> int:
                                 assert uihdr[0] == 0x49553553 and (args.core_ledger_pa is None or (ui_lw[3] == 1 and ui_lw[4] > 0)), (
                                     f"Boot2A Q did not open/render OSD: hdr={uihdr} led={ui_lw}"
                                 )
-                                _shot_nonblank(cam, out, "02-boot2a-osd-restored")
+                                if args.verify_lumen_restore:
+                                    probe.restored()
+                                else:
+                                    _shot_nonblank(cam, out, "02-boot2a-osd-restored")
                             if args.expect_stock:
                                 assert ar_eep_qfn == 0x0036, f"expected stock eep_qfn 0x0036, got {ar_eep_qfn:#x}"
                                 assert ar_live_qfn == 0x0036, f"expected stock live_qfn 0x0036, got {ar_live_qfn:#x}"
@@ -948,7 +1314,8 @@ def cmd_coldboot(args) -> int:
                                 print(f"  [PHOTO] Landed on Cinelike A2 at step {step}", flush=True)
                                 found_a2 = True
                                 break
-                            _tap_wait(cam, menu, out, "right", 1.1, 4.0)
+                            # Use the same single-step press as the LogC3 selector.
+                            _short_tap_wait(cam, out, "right", 0.04, 1.1, 4.0)
                         assert found_a2, "Did not find Cinelike A2 in Photo Mode!"
                         _shot(cam, out, "01-photo-a2-selector")
                         _tap_wait(cam, menu, out, "ret", 1.5, 5.0)
@@ -1689,86 +2056,9 @@ def cmd_coldboot(args) -> int:
                                 cam.command("pmemsave", val=0x415CF2883, size=1, filename=str(out / "_disp_vote.bin"))
                                 return (out / "_disp_vote.bin").read_bytes()[0]
 
-                            def _read_ui_nav():
-                                cam.command("pmemsave", val=0x402C00020, size=12, filename=str(out / "_ui_nav.bin"))
-                                return _struct.unpack("<3I", (out / "_ui_nav.bin").read_bytes())
-
-                            def _goto_osd_target(want_tab: int, want_pane: int, want_row: int) -> None:
-                                for _ in range(4):
-                                    pane, tab, row = _read_ui_nav()
-                                    if pane == 0:
-                                        break
-                                    _short_tap_wait(cam, out, "left", 0.04, 0.4, 2.5)
-                                for _ in range(8):
-                                    pane, tab, row = _read_ui_nav()
-                                    if tab == want_tab:
-                                        break
-                                    _short_tap_wait(cam, out, "down" if tab < want_tab else "up", 0.04, 0.4, 2.5)
-                                if want_pane == 1:
-                                    for _ in range(4):
-                                        pane, tab, row = _read_ui_nav()
-                                        if pane == 1:
-                                            break
-                                        _short_tap_wait(cam, out, "right", 0.04, 0.4, 2.5)
-                                    for _ in range(16):
-                                        pane, tab, row = _read_ui_nav()
-                                        if row == want_row:
-                                            break
-                                        _short_tap_wait(cam, out, "down" if row < want_row else "up", 0.04, 0.4, 2.5)
-                                nav = _read_ui_nav()
-                                print(f"  [OSD-NAV] want=({want_pane},{want_tab},{want_row}) got={nav}", flush=True)
-                                assert nav == (want_pane, want_tab, want_row), f"OSD nav mismatch: want=({want_pane},{want_tab},{want_row}) got={nav}"
-
-                            def open_page(name):
-                                title = name.encode("utf-16-le") + b"\0\0"
-                                probe = out / "_ui_page_title.bin"
-                                for tab in range(ui_open[2]):
-                                    # ABI v8 page slots retain their original offsets in v9.
-                                    ptr = cam.words(0x402C00000 + 208 + 64 * tab, 2)
-                                    va = ptr[0] | (ptr[1] << 32)
-                                    if not 0x100000000 <= va < 0x200000000:
-                                        continue
-                                    cam.command("pmemsave", val=va + 0x300000000,
-                                                size=len(title), filename=str(probe))
-                                    if probe.read_bytes() == title:
-                                        _goto_osd_target(tab, 1, 0)
-                                        return tab
-                                raise AssertionError(f"Missing OSD page {name}")
-
-                            if args.shutter_menu:
-                                open_page("Shutter")
-                                def press(key):
-                                    _short_tap_wait(cam, out, key, 0.05, 0.6, 3.5)
-                                press("ret")
-                                press("down")
-                                _shot_nonblank(cam, out, "16a-shutter-options")
-                                assert tuple(cam.words(OSD_OPTION_STATE_PA, 2)) == (1, 1)
-                                press("esc")
-                                assert cam.words(OSD_OPTION_STATE_PA, 1)[0] == 0
-                                press("ret")
-                                assert tuple(cam.words(OSD_OPTION_STATE_PA, 2)) == (1, 0)
-                                press("down")
-                                press("ret")
-                                check_shutter_pcm(cam, out, args.shutter_menu, False)
-                                press("ret")
-                                press("down")
-                                press("ret")
-                                check_shutter_pcm(cam, out, args.shutter_raw, False)
-                                _shot_nonblank(cam, out, "16b-shutter-selected")
-                                flash = open_page("Flash Fast")
-                                _goto_osd_target(flash, 1, 11)
-                                press("ret")
-                                press("down")
-                                press("down")
-                                _shot_nonblank(cam, out, "16d-flash-gap-options")
-                                press("ret")
-                                press("ret")
-                                assert tuple(cam.words(OSD_OPTION_STATE_PA, 2)) == (1, 2)
-                                press("up")
-                                press("up")
-                                press("ret")
-                            open_page("ISP Clean")
-                            _shot_nonblank(cam, out, "16-osd-isp-clean-stock")
+                            probe = LumenProbe(cam, menu, out)
+                            probe.expect(0, 0, 0, 1)
+                            probe.shot("16-osd-isp-clean-stock")
                             vote_open = _read_disp_vote()
                             print(f"  [OSD-VOTE] open={vote_open:#04x}", flush=True)
                             assert vote_open == 0xFC, f"Expected DISP disp0 slot19 vote=0xFC (GR0-only hide, GR1+Video live), got {vote_open:#x}"
@@ -1795,7 +2085,7 @@ def cmd_coldboot(args) -> int:
                             # Older v8 modules acted on the first SET. The v9 modal
                             # state is appended after the unchanged navigation/trace layout.
                             if cam.words(OSD_OPTION_STATE_PA, 1)[0] == 1:
-                                _shot_nonblank(cam, out, "16c-isp-preset-options")
+                                probe.shot("16c-isp-preset-options")
                                 _tap_wait(cam, menu, out, "down", 0.7, 3.5)
                                 _tap_wait(cam, menu, out, "ret", 1.0, 4.0)
                             elif args.shutter_menu:
@@ -1811,39 +2101,9 @@ def cmd_coldboot(args) -> int:
                                 cam.command("pmemsave", val=pa, size=4, filename=str(out / "_isp_chk.bin"))
                                 got_w = _struct.unpack("<I", (out / "_isp_chk.bin").read_bytes())[0]
                                 assert got_w == exp, f"{label} @ {pa:#x}: got {got_w:#010x} != {exp:#010x}"
-                            _shot_nonblank(cam, out, "17-osd-isp-clean-b1")
+                            probe.shot("17-osd-isp-clean-b1")
 
-                            # Built-in Mods and System follow the registered plugin pages.
-                            system_tab = ui_lw[2] + 1
-                            # 4.4 Switch to System -> Row 1 (Diag) -> trigger red diagnostic banner -> clear
-                            _goto_osd_target(system_tab, 1, 1)
-                            time.sleep(0.3)
-                            frames_pre_diag = _read_ui_led("pre-diag")[4]
-                            ui_diag = None
-                            for _attempt in range(3):
-                                _short_tap_wait(cam, out, "ret", 0.04, 0.8, 3.5)
-                                time.sleep(0.3)
-                                ui_diag = _read_ui_led("diag")
-                                if ui_diag[7] == 1:
-                                    break
-                            assert ui_diag[7] == 1, f"Diagnostic banner did not activate: {ui_diag}"
-                            dl_diag = time.monotonic() + 4.0
-                            while time.monotonic() < dl_diag:
-                                ui_now = _read_ui_led("diag-render")
-                                if ui_now[4] > frames_pre_diag:
-                                    break
-                                time.sleep(0.25)
-                            time.sleep(0.4)
-                            _shot_nonblank(cam, out, "19-osd-diag-banner")
-                            _short_tap_wait(cam, out, "ret", 0.04, 0.8, 3.5)
-
-                            # 4.6 System tab (tab 2) Row 0 -> close OSD (esc) -> verify Q button also opens OSD -> close cleanly
-                            _goto_osd_target(system_tab, 1, 0)
-                            time.sleep(0.3)
-                            _shot_nonblank(cam, out, "20-osd-system-tab")
-
-                            # 4.7 Close OSD (esc), return to LiveView, verify bound Q button opens OSD too, then close to clean LiveView
-                            _tap_wait(cam, menu, out, "esc", 1.2, 4.0)
+                            probe.exercise(args)
                             time.sleep(0.4)
                             ui_closed_mm = _read_ui_led("closed-mm")
                             assert ui_closed_mm[3] == 0 and ui_closed_mm[5] >= 10, f"OSD close from My Menu mismatch: {ui_closed_mm}"
@@ -1864,7 +2124,15 @@ def cmd_coldboot(args) -> int:
                                 time.sleep(0.25)
                             assert ui_qopen[3] == 1 and ui_qopen[4] > q_frames0, f"Q button failed to open OSD from LiveView: {ui_qopen}"
 
-                            _tap_wait(cam, menu, out, "esc", 1.2, 4.0)
+                            probe.press("tab")
+                            if args.shutter_menu:
+                                time.sleep(1.5)
+                                _shot_nonblank(cam, out, "20c-liveview-burst")
+                                probe.check_hud("20c-liveview-burst", True)
+                                probe.press("tab")
+                                probe.tab(2)
+                                probe.expect(2, 0, 1)
+                                probe.press("up", "left", "tab")
                             time.sleep(0.5)
                             ui_closed = _read_ui_led("closed")
                             vote_closed = _read_disp_vote()
@@ -1872,6 +2140,12 @@ def cmd_coldboot(args) -> int:
                             assert ui_closed[3] == 0, f"OSD did not close: {ui_closed}"
                             assert vote_closed == 0xFF, f"Expected DISP disp0 slot19 vote=0xFF after close, got {vote_closed:#x}"
                             _shot_nonblank(cam, out, "21-liveview-clean-no-hud")
+                            probe.check_hud("21-liveview-clean-no-hud", False)
+                            if args.shutter_menu:
+                                probe.press("tab")
+                                probe.tab(2)
+                                probe.expect(2, 0, 0)
+                                probe.press("right", "tab")
                         print("ALL QEMU REGRESSION CHECKS PASSED!", flush=True)
 
                     # === Feature 3: sd_loader / .LMOD (state block + module sentinel) ===
@@ -1964,7 +2238,7 @@ def cmd_coldboot(args) -> int:
                                         size=0x30, filename=str(rec_bin))
                             r_raw = rec_bin.read_bytes()
                             r_name = r_raw[:16].split(b"\0", 1)[0].decode("ascii", "replace")
-                            r_va, r_sz, r_crc, r_rc, r_st = _struct.unpack_from("<QIIiB", r_raw, 16)
+                            r_va, r_sz, r_crc, r_rc, r_st, flags = _struct.unpack_from("<QIIiBB", r_raw, 16)
                             records.append((r_name, r_va, r_sz))
                             if args.ps_order:
                                 assert r_name in {"LITE60.LMD", "PS_MGR.LMD", "CINEA2.LMD", "LOGC3.LMD"}
@@ -1977,12 +2251,20 @@ def cmd_coldboot(args) -> int:
                                 f"crc={r_crc:#010x} init_rc={r_rc} status={r_st} patches={r_patches}",
                                 flush=True,
                             )
-                            if exp_failed == 0:
+                            if args.lumen_scenario == "missing-flash" and r_name == "FLSHFST.LMD":
+                                # Explicitly disabled at mount. The pending re-enable
+                                # must not install any live patch before reboot.
+                                assert (r_st, r_rc, r_va, r_sz, r_crc, r_patches) == (7, 0, 0, 0, 0, 0)
+                                assert not (flags & (1 << 2)), "Flash Fast still marked DESIRED_OFF"
+                            elif exp_failed == 0:
                                 assert r_st == 0 and r_rc == 0, (
                                     f"Core rec{idx} ({r_name}) failed: status={r_st} init_rc={r_rc}"
                                 )
                             if r_st == 0:
                                 core_loaded_names.add(r_name)
+                        if args.lumen_scenario == "missing-flash":
+                            assert (cw[3], cw[4], cw[5]) == (7, 6, 0)
+                            assert [name for name, _, _ in records].count("FLSHFST.LMD") == 1
                         if args.shutter_raw:
                             assert "SHUTTER.LMD" in core_loaded_names
                             check_shutter_pcm(cam, out, args.shutter_raw, False)
@@ -2343,6 +2625,7 @@ def cmd_coldboot(args) -> int:
                                 ("live Q fn",        0x41609256E, 2, 0x0036),
                                 ("eep MyMenu[0]",    0x40F82052C, 2, 0xFFFF),
                                 ("live MyMenu[0]",   0x416092F40, 2, 0xFFFF),
+                                ("ISP 6K time limit", LumenProbe.LIMIT, 4, 0x1A801294),
                                 ("ISP 3DNR Alpha",   0x41DA61544, 4, 0x39400023),
                                 ("ISP YNR",          0x41DABEEE8, 4, 0xB92F0003),
                                 ("ISP EdgeNR",       0x41DABF030, 4, 0x39400023),
@@ -2604,13 +2887,22 @@ def main(argv=None) -> int:
     p_cold.add_argument("--verify-logc3", action="store_true",
                         help="also verify ARRI LogC3 (ID 0x1F) in Photo & Video mode after CineLike A2 + MP4 Lite checks")
     p_cold.add_argument("--verify-osd-isp", action="store_true",
-                        help="verify P1.3 OSD, native Fn Button Set binding & P2.5.1 ISP_CLEAN across Boot 1/2A/2B")
+                        help="Verify Lumen, native Fn, My Menu and ISP Clean across Boot 1/2A/2B")
     p_cold.add_argument("--expect-style-id", type=lambda s: int(s, 0), default=0x1D,
                         help="expected Photo Style ID (0x1D Cinelike A2 or 0x1F ARRI LogC3) for --expect-restored / --test-poweroff")
     p_cold.add_argument("--preview-tabs", action="store_true",
-                        help="during Boot 2A preview, capture extra Fn & HUD and Plugins tab screenshots")
+                        help="capture Lumen navigation with a saved Q binding on a test card")
+    p_cold.add_argument("--lumen-scenario", choices=("reset-disable", "missing-flash"),
+                        help="Exercise reset and plugin dependencies on a disposable copy of a configured SD")
+    p_cold.add_argument("--verify-lumen-restore", action="store_true",
+                        help="Verify dark theme, Flash Fast, 6K and Burst HUD after the full menu run")
+    p_cold.add_argument("--lumen-zh", action="store_true",
+                        help="use the original camera menu to change to Simplified Chinese for --preview-tabs")
 
     args = ap.parse_args(argv)
+    if getattr(args, "verify_lumen_restore", False) and not (
+            args.verify_auto_restore and args.expect_restored and args.verify_osd_isp):
+        ap.error("--verify-lumen-restore needs --verify-auto-restore --expect-restored --verify-osd-isp")
     if getattr(args, "shutter_menu", None) and not (args.verify_osd_isp and args.shutter_raw):
         ap.error("--shutter-menu needs --verify-osd-isp and --shutter-raw")
     if getattr(args, "shutter_raw", None) and not (

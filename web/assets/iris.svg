@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="#111214">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="#121212">
   <style>
     @media (prefers-color-scheme: dark) {
-      svg { fill: #eff1f3; }
-      #blade { stroke: #202328; }
+      svg { fill: #f3f3f3; }
+      #blade { stroke: #232323; }
     }
   </style>
   <path id="blade" stroke="#fff" stroke-width="1.55" stroke-linejoin="round" d="M2.18 11.76A17 17 0 0 1 15.48 1.19L21.6 11.76Z"/>

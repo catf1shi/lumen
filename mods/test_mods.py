@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -83,6 +84,25 @@ class FullStaticRegressionTests(unittest.TestCase):
             return None, None
         dec_s1 = Path(os.environ.get("S1M2E_DEC", str(ROOT / "work/dec_s1m2e_full")))
         return dec_v37, (dec_s1 if (dec_s1 / "06_compress_pr_raw.bin").is_file() else None)
+
+    def test_lumen_full_sd_set(self):
+        from mods.build import main
+        from tools.packaging.build_lmod import info
+
+        v37, s1 = self._locate_assets()
+        if v37 is None or s1 is None:
+            self.skipTest("Local V3.7 and S1M2E assets required for the full SD build")
+        with tempfile.TemporaryDirectory() as td:
+            self.assertEqual(main(["--features", "all", "--all-plugins", td,
+                                   "--dec-v37", str(v37), "--dec-s1m2e", str(s1)]), 0)
+            out = Path(td)
+            names = (out / "LIST.TXT").read_text(encoding="ascii").splitlines()
+            self.assertEqual(names[0], "PS_MGR.LMD")
+            self.assertCountEqual(names, ["PS_MGR.LMD", "LITE60.LMD", "CINEA2.LMD", "LOGC3.LMD",
+                                          "SHUTTER.LMD", "FLSHFST.LMD", "ISPCLEAN.LMD"])
+            self.assertIn("ABI=1 fw=0x0374 slot=4", info(out / "LUMEN.LMD"))
+            for name in names:
+                self.assertIn("ABI=2 fw=0x0374 reloc=1 load_va=dynamic", info(out / name))
 
     def test_all_registered_mods_compose_and_verify_static(self):
         dec_v37, dec_s1 = self._locate_assets()

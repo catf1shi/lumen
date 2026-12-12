@@ -1,58 +1,62 @@
 :root {
   color-scheme: light;
+  accent-color: var(--active);
   font-family: sans-serif;
   font-variant-numeric: tabular-nums;
-  --canvas: #f2f3f5;
+  /* Keep every layer neutral, including translucent shadows over a focus row. */
+  --canvas: #f3f3f3;
   --panel: #fff;
-  --rail: #f7f7f9;
-  --control: #f1f2f4;
-  --off: #dcdde2;
-  --line: #e4e5e8;
-  --ink: #111214;
-  --muted: #595d65;
-  --dim: #696d74;
-  --symbol: #73777e;
+  --rail: #f7f7f7;
+  --control: #efefef;
+  --off: #828282;
+  --line: #e5e5e5;
+  --ink: #121212;
+  --muted: #5c5c5c;
+  --dim: #686868;
+  --symbol: #707070;
   --active: var(--ink);
   --raised: var(--panel);
+  --edge: #828282;
   --hover: var(--rail);
   --focus: var(--control);
-  --track-hover: #e6e7ea;
-  --primary-hover: #282a2e;
+  --track-hover: #e4e4e4;
+  --primary-hover: #2a2a2a;
   --thumb: var(--panel);
-  --scrim: #11141b30;
+  --scrim: #14141430;
   --screen-shadow:
-    0 0 0 1px #252c390d, 0 2px 4px #252c3907,
-    0 9px 22px -10px #252c3912, 0 32px 64px -24px #252c3926;
-  --rail-shadow: 0 0 0 1px #32384706, 0 2px 4px #32384708, 0 .6cqw 1.4cqw -.4cqw #32384718;
-  --track-shadow: inset 0 1px 3px #252c390d;
-  --selection-shadow: 0 0 0 1px #242a3805, 0 1px 3px #242a380d, 0 .4cqw 1cqw -.3cqw #242a3817;
-  --switch-shadow: inset 0 1px 2px #11121414;
-  --thumb-shadow: 0 1px 2px #11121421, 0 .24cqw .55cqw #1112141a;
-  --dialog-shadow: 0 2px 6px #161e2a0a, 0 1.6cqw 4.8cqw #161e2a24;
+    0 0 0 1px #0000000d, 0 2px 4px #00000007,
+    0 9px 22px -10px #00000012, 0 32px 64px -24px #00000026;
+  --rail-shadow: 0 2px 4px #00000008, 0 .6cqw 1.4cqw -.4cqw #00000018;
+  --track-shadow: inset 0 1px 3px #0000000d;
+  --selection-shadow: 0 1px 3px #0000000d, 0 .4cqw 1cqw -.3cqw #00000017;
+  --switch-shadow: inset 0 1px 2px #00000014;
+  --thumb-shadow: 0 1px 2px #00000021, 0 .24cqw .55cqw #0000001a;
+  --dialog-shadow: 0 2px 6px #0000000a, 0 1.6cqw 4.8cqw #00000024;
   --ease: 180ms cubic-bezier(.22, 1, .36, 1);
   --inset: clamp(16px, 5vmin, 54px);
 }
 /* Graphite surfaces with a narrow top reflection on the raised controls. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #101215;
-  --panel: #202328;
-  --rail: #191c20;
-  --control: #14161a;
-  --off: #505761;
-  --line: #363a41;
-  --ink: #eff1f3;
-  --muted: #b5bbc4;
-  --dim: #959da8;
-  --symbol: #9ba3ae;
-  --active: #e6c79a;
-  --raised: #393e46;
-  --hover: #292d33;
-  --focus: #30353c;
-  --track-hover: #282c32;
-  --primary-hover: #f5d9b0;
-  --thumb: #d0d5db;
-  --scrim: #05060891;
+  --canvas: #121212;
+  --panel: #232323;
+  --rail: #1c1c1c;
+  --control: #161616;
+  --off: #808080;
+  --line: #3a3a3a;
+  --ink: #f3f3f3;
+  --muted: #bcbcbc;
+  --dim: #a2a2a2;
+  --symbol: #aaa;
+  --active: #ededed;
+  --raised: #3e3e3e;
+  --edge: #929292;
+  --hover: #2d2d2d;
+  --focus: #333;
+  --track-hover: #2c2c2c;
+  --primary-hover: #fff;
+  --thumb: #ececec;
+  --scrim: #06060691;
   --screen-shadow:
     0 0 0 1px #ffffff12, 0 2px 5px #0002,
     0 10px 24px -10px #0005, 0 32px 64px -24px #0009;
@@ -64,6 +68,7 @@
   --dialog-shadow: inset 0 1px #ffffff0d, 0 2px 6px #0003, 0 1.6cqw 4.8cqw #0007;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+::selection { background: var(--active); color: var(--panel); }
 [hidden], .symbols { display: none !important; }
 body {
   margin: 0;
@@ -113,7 +118,7 @@ button {
   inset: var(--margin-y, 0px) 0;
   background: var(--active);
   border-radius: var(--radius, 1.8cqw);
-  box-shadow: inset 0 1px 1px #ffffff21, 0 1px 2px #15192516;
+  box-shadow: inset 0 1px 1px #ffffff21, 0 1px 2px #00000016;
   transition: background-color var(--ease), transform var(--ease);
 }
 .primary:active::before { transform: scale(.97); }
@@ -273,6 +278,11 @@ header .icon { width: max(14px, 3.05cqw); height: max(14px, 3.05cqw); }
   transition: opacity var(--ease), transform var(--ease);
 }
 #categories [aria-current]::before { opacity: 1; transform: none; }
+/* A persistent fine edge distinguishes selection from the heavier focus ring. */
+#categories [aria-current]::before, .selection {
+  outline: 1px solid var(--edge);
+  outline-offset: -1px;
+}
 #categories button:focus-visible { outline: none; }
 #categories button:focus-visible::before { outline: 2px solid var(--active); opacity: 1; }
 

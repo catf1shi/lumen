@@ -1647,6 +1647,74 @@ int main(void) {
 
 
 class OsdUiAndIspCleanHostTests(unittest.TestCase):
+    @unittest.skipUnless(HAS_CLANG, "clang required")
+    def test_lumen_achromatic_palette_and_contrast(self):
+        # Exercise compiled paints and callbacks, including the independent
+        # VG_CLEAR_COLOR path. Floating point here is host-only.
+        src = r'''
+#include <assert.h>
+#include <math.h>
+#include <string.h>
+#include "mods/sd_loader/s5m2_ui_mgr.h"
+#include "mods/plugins/isp_clean/isp_clean_plugin.c"
+
+static double luminance(u32 rgba) {
+    u32 gray = rgba >> 24;
+    assert((rgba >> 8) == gray * 0x010101u);
+    double v = gray / 255.0;
+    return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4);
+}
+
+static double ratio(u32 fg, u32 bg) {
+    assert((fg & 255) == 255 && (bg & 255) == 255);
+    double a = luminance(fg) + 0.05, b = luminance(bg) + 0.05;
+    return a > b ? a / b : b / a;
+}
+
+int main(void) {
+    for (int dark = 0; dark <= 1; dark++) {
+        const struct ui_palette *c = &ui_palettes[dark];
+        u32 paints[sizeof(*c) / sizeof(u32)];
+        memcpy(paints, c, sizeof(paints));
+        for (unsigned i = 0; i < sizeof(paints)/sizeof(*paints); i++)
+            luminance(ui_rgba_to_vg(paints[i]));
+        float clear;
+        memcpy(&clear, &ui_panel_f32[dark], sizeof(clear));
+        assert(clear == (c->panel >> 24) / 255.0f);
+        assert(ratio(c->ink, c->panel) >= 4.5 && ratio(c->panel, c->active) >= 4.5);
+        assert(ratio(c->muted, c->rail) >= 4.5 && ratio(c->muted, c->track) >= 4.5);
+        assert(ratio(c->dim, c->panel) >= 4.5 && ratio(c->ink, c->raised) >= 4.5);
+        assert(ratio(c->active, c->raised) >= 3 && ratio(c->thumb, c->off) >= 3);
+        assert(ratio(c->active, c->off) >= 3 && ratio(c->edge, c->raised) >= 3);
+        assert(ratio(c->edge, c->rail) >= 3 && ratio(c->edge, c->track) >= 3);
+        for (int focused = 0; focused <= 1; focused++) {
+            u32 bg = focused ? c->focus : c->panel;
+            assert(ratio(c->ink, bg) >= 4.5 && ratio(c->muted, bg) >= 4.5);
+            assert(ratio(c->active, bg) >= 3 && ratio(c->off, bg) >= 3);
+            assert(ratio(c->symbol, bg) >= 3);
+        }
+    }
+    assert(ui_hud_ink(0x123456feu, S5M2_HUD_TEXT) == S5M2_HUD_TEXT);
+    assert(ui_hud_ink(S5M2_HUD_DOT(0xfe), S5M2_HUD_TEXT) == S5M2_HUD_DOT(0xff));
+    assert(ratio(COL_HUD_EDGE, COL_HUD_BG) >= 3);
+    for (unsigned mask = 0; mask <= 0x7ff; mask++) {
+        u16 text[64];
+        u32 dot = 0, ink = 0, pill = 0;
+        s_active_mask = mask;
+        isp_page_get_status_pill(text, 64, &pill);
+        assert(isp_hud_format(text, 64, &dot, &ink) > 0);
+        assert(ratio(pill, COL_HUD_BG) >= 4.5 && ratio(dot, COL_HUD_BG) >= 3);
+        assert(ratio(ink, COL_HUD_BG) >= 4.5);
+    }
+    return 0;
+}
+'''
+        with tempfile.TemporaryDirectory() as td:
+            exe = Path(td) / "palette"
+            subprocess.run(["clang", "-I", str(ROOT), "-x", "c", "-", "-lm", "-o", str(exe)],
+                           input=src, text=True, check=True)
+            subprocess.run([str(exe)], check=True)
+
     def test_pure_int_f32_parity_and_ui_mgr_host(self):
         import struct
         if not HAS_CLANG:
@@ -1673,10 +1741,23 @@ static int g_mod_toggles = 0;
 static u32 g_last_mod_idx = 99u;
 static struct s5m2_core_ledger g_ledger;
 
-static u32 choice = 1, commits;
+_Static_assert(__builtin_offsetof(struct s5m2_core_api, osd_set_open) == 352, "v8/v9 API end");
+_Static_assert(__builtin_offsetof(struct s5m2_core_api, osd_place_rows) == 360, "v10 API tail");
+_Static_assert(sizeof(struct s5m2_osd_page_desc) == 56, "v8 descriptor");
+_Static_assert(sizeof(struct s5m2_osd_item_view) == 64, "v9 view");
+_Static_assert(__builtin_offsetof(struct s5m2_ui_state, last_mode) == 67324, "mode probe");
+_Static_assert(__builtin_offsetof(struct s5m2_ui_state, vg_ready) == 864, "VG probe");
+_Static_assert(__builtin_offsetof(struct s5m2_ui_state, last_vg_text_rc) == 65648, "FDL probe");
+_Static_assert(__builtin_offsetof(struct s5m2_ui_state, subpage) == 67296, "page probe");
+_Static_assert(__builtin_offsetof(struct s5m2_ui_state, dark) == 67312, "theme probe");
+_Static_assert(__builtin_offsetof(struct s5m2_core_plugin_record, reserved) == 37 &&
+               S5M2_PLG_REC_DESIRED_OFF == (1u << 2), "Flash Fast pending-enable probe");
+static u32 choice = 1, commits, theme, fail_flush, page_resets;
+static u32 isp_cnt(void) { return 13; }
 static u32 pg_cnt(void) { return 10u; }
 static int pg_item(u32 idx, struct s5m2_osd_item_view *out) {
     static const u16 *const options[] = {u"A", u"B", u"C"};
+    out->val_kind = S5M2_OSD_VAL_TOGGLE;
     if (idx == 3) {
         out->val_kind = S5M2_OSD_VAL_PRESET;
         out->options = options; out->option_count = 3; out->current_option = choice;
@@ -1689,18 +1770,20 @@ static int pg_act(u32 idx, u32 kind) {
     if (kind >= S5M2_OSD_ACT_SELECT) { choice = kind - S5M2_OSD_ACT_SELECT; commits++; }
     else if (kind == S5M2_OSD_ACT_QUICK) g_quick_calls++;
     else if (kind == S5M2_OSD_ACT_RESET) g_reset_calls++;
+    else if (kind == S5M2_OSD_ACT_RESET_PAGE) page_resets++;
     else g_toggle_calls++;
     return 0;
 }
 static int mock_kv_set(const char *ns, const char *key, u32 val) {
     (void)ns;
     g_kv_writes++;
+    if (!strcmp(ns, "s5m2dk") && !strcmp(key, "theme")) theme = val;
     if (strcmp(key, "osd_alpha") == 0) g_last_alpha = val;
     if (strcmp(key, "osd_hud") == 0) g_last_hud = val;
     if (strcmp(key, "osd_combo") == 0) g_last_combo = val;
     return 0;
 }
-static int mock_kv_flush(void) { return 0; }
+static int mock_kv_flush(void) { return fail_flush; }
 static int mock_is_slot_osd(u8 slot) { return (slot == 0x14u) ? g_slot14_osd : 0; }
 static const struct s5m2_core_ledger *mock_get_ledger(void) { return &g_ledger; }
 static int mock_toggle_mod(u32 rec_idx) {
@@ -1765,6 +1848,7 @@ int main(void) {
     g_ui.page_count = 1u;
     g_ui.pages[0].active = 1u;
     g_ui.pages[0].desc = k_pg;
+    g_ui.subpage = UI_PLUGIN;
     g_ui.focus_pane = S5M2_UI_FOCUS_LIST;
 
     struct s5m2_key_packet pkt;
@@ -1842,82 +1926,93 @@ int main(void) {
     ui_process_key_packet(&g_ui, &pkt, &k_ops);
     if (g_quick_calls != 1 || g_ui.open != 1u) return 12;
 
-    /* DISP no longer toggles opacity when OSD is open (translucent removed); tab 1 = Mods (4 rows), tab 2 = System (3 rows) */
-    memset(&pkt, 0, sizeof(pkt));
-    pkt.bank0.press = S5M2_K0_DISP;
-    ui_process_key_packet(&g_ui, &pkt, &k_ops);
-    if (g_ui.translucent != 0u || g_last_alpha != 99u || g_ui.open != 1u) return 13;
-    if (ui_tab_get_count_ops(&g_ui, 1u, &k_ops) != 4u) return 13;
-    if (ui_tab_get_count_ops(&g_ui, 2u, &k_ops) != 3u) return 13;
+    /* A legacy page with no placement stays reachable under Extensions. */
+#define CHECK(expr) do { if (!(expr)) { fprintf(stderr, "line %d: %s\n", __LINE__, #expr); return 100; } } while (0)
+#define KEY(k) do { memset(&pkt,0,sizeof(pkt)); pkt.bank0.press = S5M2_K0_##k; \
+    CHECK(ui_process_key_packet(&g_ui,&pkt,&k_ops) && !pkt.bank0.press); } while (0)
+    KEY(DISP);
+    CHECK(!g_ui.translucent && g_last_alpha == 99 && !g_ui.dialog);
+    CHECK(ui_row_count(&g_ui,UI_EXTENSIONS,&k_ops) == 5);
+    struct ui_row row;
+    CHECK(!ui_get_row(&g_ui,UI_EXTENSIONS,4,&row,&k_ops) && row.index == UI_PLUGIN);
+    CHECK(!ui_get_row(&g_ui,UI_DISPLAY,0,&row,&k_ops) && row.disabled);
+    CHECK(!ui_get_row(&g_ui,UI_SHOOT,1,&row,&k_ops) && row.disabled);
+    CHECK(!ui_get_row(&g_ui,UI_QUALITY,1,&row,&k_ops) && row.index == UI_MODULES);
+    CHECK(!ui_get_row(&g_ui,UI_PLUGIN,1,&row,&k_ops) && !row.item.options);
 
-    /* Switch to Nav -> Down to Mods (tab 1): Core Base locked, optional mods toggle cleanly */
-    memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_LEFT; ui_process_key_packet(&g_ui, &pkt, &k_ops);
-    memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_DOWN; ui_process_key_packet(&g_ui, &pkt, &k_ops);
-    if (g_ui.active_tab != 1u) return 40;
-    {
-        struct s5m2_osd_item_view iv;
-        u16 sc[64];
-        memset(&iv, 0, sizeof(iv));
-        if (ui_tab_get_item(&g_ui, 1u, 0u, &iv, sc, 64u, &k_ops) != 0 || iv.val_kind != S5M2_OSD_VAL_INFO) return 41;
-        if (ui_tab_get_item(&g_ui, 1u, 1u, &iv, sc, 64u, &k_ops) != 0 || iv.val_kind != S5M2_OSD_VAL_INFO) return 42;
-        if (ui_tab_get_item(&g_ui, 1u, 2u, &iv, sc, 64u, &k_ops) != 0 || iv.val_kind != S5M2_OSD_VAL_TOGGLE || iv.is_on != 1u) return 43;
-        if (ui_tab_get_item(&g_ui, 1u, 3u, &iv, sc, 64u, &k_ops) != 0 || iv.val_kind != S5M2_OSD_VAL_TOGGLE || iv.is_on != 0u) return 44;
+    /* Owner lookup, atomic registration, rejection and sparse page slots. */
+    const struct s5m2_osd_placement isp[] = {
+        {S5M2_OSD_PRESET,0,1}, {S5M2_OSD_BASIC,2,5}, {S5M2_OSD_ADVANCED,7,5},
+        {S5M2_OSD_KEEP,1,1}, {S5M2_OSD_LIMIT,12,1}
+    };
+    const struct s5m2_osd_placement flash[] = {{S5M2_OSD_FLASH,0,5},{S5M2_OSD_BURST,5,1}};
+    const struct s5m2_osd_placement sound = {S5M2_OSD_SOUND,0,1};
+    const struct s5m2_osd_placement invalid[] = {{S5M2_OSD_KEEP,0,1},{S5M2_OSD_BASIC,9,5}};
+    CHECK(ui_place_rows(&g_ui,42,isp,5) == -1);
+    CHECK(ui_place_rows(&g_ui,0,isp,5) == -2);
+    g_ui.pages[0].desc.get_count = isp_cnt;
+    CHECK(!ui_place_rows(&g_ui,0,isp,5));
+    CHECK(ui_place_rows(&g_ui,0,invalid,2) == -2 && g_ui.routes[S5M2_OSD_KEEP].first == 1);
+    g_ui.pages[4] = g_ui.pages[0]; g_ui.pages[4].owner_slot = 7;
+    g_ui.pages[6] = g_ui.pages[0]; g_ui.pages[6].owner_slot = 9;
+    CHECK(ui_place_rows(&g_ui,7,isp,5) == -3);
+    CHECK(!ui_place_rows(&g_ui,7,flash,2) && !ui_place_rows(&g_ui,9,&sound,1));
+    CHECK(ui_row_count(&g_ui,UI_QUALITY,&k_ops) == 4);
+    CHECK(ui_row_count(&g_ui,UI_SHOOT,&k_ops) == 3);
+    CHECK(ui_row_count(&g_ui,UI_DISPLAY,&k_ops) == 2);
+    CHECK(ui_row_count(&g_ui,UI_EXTENSIONS,&k_ops) == 4);
+    CHECK(!ui_get_row(&g_ui,UI_SHOOT,2,&row,&k_ops) && row.index == 12);
+    CHECK(!ui_get_row(&g_ui,UI_DISPLAY,0,&row,&k_ops) && row.index == 5 && !row.disabled);
+    CHECK(!ui_get_row(&g_ui,UI_ADVANCED,4,&row,&k_ops) && row.index == 11);
 
-        memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_RIGHT; ui_process_key_packet(&g_ui, &pkt, &k_ops);
-        memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_SET; ui_process_key_packet(&g_ui, &pkt, &k_ops); /* Row 0 Core: locked */
-        memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_DOWN; ui_process_key_packet(&g_ui, &pkt, &k_ops);
-        memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_SET; ui_process_key_packet(&g_ui, &pkt, &k_ops); /* Row 1 PS_MGR: locked */
-        if (g_mod_toggles != 0) return 45;
-
-        memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_DOWN; ui_process_key_packet(&g_ui, &pkt, &k_ops);
-        memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_SET; ui_process_key_packet(&g_ui, &pkt, &k_ops); /* Row 2 CINEA2 -> OFF */
-        if (g_mod_toggles != 1 || g_last_mod_idx != 1u) return 46;
-        if (ui_tab_get_item(&g_ui, 1u, 2u, &iv, sc, 64u, &k_ops) != 0 || iv.is_on != 0u) return 47;
-        memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_SET; ui_process_key_packet(&g_ui, &pkt, &k_ops); /* Row 2 CINEA2 -> ON */
-        if (g_mod_toggles != 2 || ui_tab_get_item(&g_ui, 1u, 2u, &iv, sc, 64u, &k_ops) != 0 || iv.is_on != 1u) return 48;
-
-        memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_DOWN; ui_process_key_packet(&g_ui, &pkt, &k_ops);
-        memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_SET; ui_process_key_packet(&g_ui, &pkt, &k_ops); /* Row 3 LOGC3 -> ON (Reboot) */
-        if (g_mod_toggles != 3 || g_last_mod_idx != 2u || ui_tab_get_item(&g_ui, 1u, 3u, &iv, sc, 64u, &k_ops) != 0 || iv.is_on != 1u) return 49;
-    }
-
-    /* Switch to Nav -> Down to System (tab 2) -> Right -> Row 1 -> SET triggers & clears diag */
-    memset(&pkt, 0, sizeof(pkt));
-    pkt.bank0.press = S5M2_K0_LEFT;
-    ui_process_key_packet(&g_ui, &pkt, &k_ops);
-    memset(&pkt, 0, sizeof(pkt));
-    pkt.bank0.press = S5M2_K0_DOWN;
-    ui_process_key_packet(&g_ui, &pkt, &k_ops);
-    if (g_ui.active_tab != 2u) return 14;
-    memset(&pkt, 0, sizeof(pkt));
-    pkt.bank0.press = S5M2_K0_RIGHT;
-    ui_process_key_packet(&g_ui, &pkt, &k_ops);
-    memset(&pkt, 0, sizeof(pkt));
-    pkt.bank0.press = S5M2_K0_DOWN;
-    ui_process_key_packet(&g_ui, &pkt, &k_ops);
-    memset(&pkt, 0, sizeof(pkt));
-    pkt.bank0.press = S5M2_K0_SET;
-    ui_process_key_packet(&g_ui, &pkt, &k_ops);
-    if (g_ui.diag_active != 1u) return 15;
-    memset(&pkt, 0, sizeof(pkt));
-    pkt.bank0.press = S5M2_K0_SET;
-    ui_process_key_packet(&g_ui, &pkt, &k_ops);
-    if (g_ui.diag_active != 0u) return 16;
-
-    /* Per-category cursor memory: returning from tab 2 -> tab 0 and back preserves rows */
-    memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_LEFT; ui_process_key_packet(&g_ui, &pkt, &k_ops);
-    memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_UP;   ui_process_key_packet(&g_ui, &pkt, &k_ops);
-    memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_UP;   ui_process_key_packet(&g_ui, &pkt, &k_ops);
-    if (g_ui.active_tab != 0u || g_ui.selected_row != 0u) return 18;
-    memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_RIGHT; ui_process_key_packet(&g_ui, &pkt, &k_ops);
-    memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_DOWN;  ui_process_key_packet(&g_ui, &pkt, &k_ops);
-    memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_LEFT;  ui_process_key_packet(&g_ui, &pkt, &k_ops);
-    memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_DOWN;  ui_process_key_packet(&g_ui, &pkt, &k_ops);
-    memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_DOWN;  ui_process_key_packet(&g_ui, &pkt, &k_ops);
-    if (g_ui.active_tab != 2u || g_ui.selected_row != 1u) return 19;
-    memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_UP;    ui_process_key_packet(&g_ui, &pkt, &k_ops);
-    memset(&pkt, 0, sizeof(pkt)); pkt.bank0.press = S5M2_K0_UP;    ui_process_key_packet(&g_ui, &pkt, &k_ops);
-    if (g_ui.active_tab != 0u || g_ui.selected_row != 1u) return 20;
+    ui_reset_navigation(&g_ui);
+    KEY(DOWN); KEY(SET);
+    CHECK(g_ui.subpage == UI_BASIC && !g_ui.selected_row);
+    KEY(DELETE); CHECK(!g_ui.subpage && g_ui.selected_row == 1);
+    KEY(DISP); CHECK(g_ui.dialog == DLG_QUALITY && !g_ui.accept);
+    KEY(SET); CHECK(!page_resets);
+    KEY(DISP); KEY(RIGHT); KEY(SET); CHECK(page_resets == 1 && !g_reset_calls);
+    KEY(DELETE); KEY(DOWN); KEY(RIGHT); KEY(SET);
+    CHECK(g_ui.subpage == UI_FLASH);
+    KEY(DISP); KEY(RIGHT); KEY(SET); CHECK(page_resets == 2);
+    KEY(DELETE); KEY(DELETE); KEY(DOWN); KEY(SET); KEY(DOWN);
+    CHECK(g_ui.active_tab == UI_DISPLAY && g_ui.selected_row == 1);
+    fail_flush = 1; KEY(RIGHT);
+    CHECK(!g_ui.dark && !theme && g_ui.notice == MSG_ERROR);
+    fail_flush = 0; KEY(RIGHT);
+    CHECK(g_ui.dark && theme && g_kv_writes == 3);
+    KEY(RIGHT); CHECK(g_kv_writes == 3);
+    KEY(DELETE); KEY(DOWN); KEY(RIGHT); KEY(SET);
+    CHECK(g_ui.subpage == UI_MODULES && !g_mod_toggles);
+    CHECK(ui_row_count(&g_ui,UI_MODULES,&k_ops) == 2);
+    CHECK(ui_is_protected_mod_name("pS_mGr.LmD") && ui_is_protected_mod_name("LUMEN.LMD"));
+    CHECK(!ui_get_row(&g_ui,UI_MODULES,0,&row,&k_ops) && row.index == 1 && row.item.is_on);
+    CHECK(!ui_get_row(&g_ui,UI_MODULES,1,&row,&k_ops) && row.index == 2 && !row.item.is_on);
+    KEY(SET); CHECK(g_mod_toggles == 1 && g_last_mod_idx == 1);
+    CHECK(!ui_get_row(&g_ui,UI_MODULES,0,&row,&k_ops) && !row.item.is_on && row.item.val_u16);
+    KEY(DISP); CHECK(g_ui.dialog == DLG_RESTART && !g_ui.accept);
+    KEY(RIGHT); KEY(DELETE); CHECK(g_ui.open && !g_ui.dialog);
+    KEY(SET); CHECK(g_mod_toggles == 2 && !ui_header_action(&g_ui,UI_MODULES,&k_ops));
+    KEY(DOWN); KEY(SET); CHECK(g_mod_toggles == 3 && g_last_mod_idx == 2);
+    CHECK(!ui_get_row(&g_ui,UI_MODULES,1,&row,&k_ops) && row.item.is_on && row.item.val_u16);
+    KEY(DELETE); KEY(DOWN); KEY(SET); CHECK(g_ui.subpage == UI_GUARD);
+    KEY(DELETE); KEY(DOWN); KEY(SET); CHECK(g_ui.subpage == UI_STATUS);
+    KEY(DISP); CHECK(g_ui.diag_active);
+    KEY(DISP); CHECK(!g_ui.diag_active);
+    KEY(DELETE); KEY(DOWN); KEY(SET);
+    CHECK(g_ui.dialog == DLG_RESET && !g_ui.accept);
+    KEY(RIGHT); KEY(SET);
+    CHECK(g_reset_calls == 3 && g_ui.dark && g_mod_toggles == 3 && g_ui.notice == MSG_RESET);
+    KEY(DELETE); KEY(DOWN);
+    CHECK(g_ui.active_tab == UI_QUALITY && g_ui.selected_row == 1);
+    KEY(UP); KEY(UP); CHECK(g_ui.active_tab == UI_DISPLAY && g_ui.selected_row == 1);
+    ui_remove_routes(&g_ui,4); g_ui.pages[4].active = 0;
+    CHECK(!ui_binding(&g_ui,S5M2_OSD_BURST) && !ui_binding(&g_ui,S5M2_OSD_FLASH));
+    CHECK(ui_binding(&g_ui,S5M2_OSD_BASIC) && ui_binding(&g_ui,S5M2_OSD_SOUND));
+    CHECK(!ui_get_row(&g_ui,UI_DISPLAY,0,&row,&k_ops) && row.disabled);
+    KEY(SET); KEY(UP); CHECK(g_ui.selected_row == 2);
+#undef KEY
+#undef CHECK
 
     /* When Q IS bound to 0x0130, pressing Q closes OSD */
     g_slot14_osd = 1;
@@ -2044,6 +2139,7 @@ int main(void) {
             txt = p.read_text()
             self.assertNotIn("0x1212D9C78", txt, f"Forbidden 0x1212D9C78 reference in {p.name}")
             self.assertNotIn("VA_G_OSD_FORCE_REDRAW", txt, f"Forbidden VA_G_OSD_FORCE_REDRAW in {p.name}")
+        self.assertEqual(rd32(0x11D008258) | (rd32(0x11D00825C) << 32), 0x115D9B150)
         self.assertEqual(rd32(0x11EF3BC80), 0x9770A6A0, "OSD mailbox recv BL mismatch at 0x11EF3BC80")
 
 

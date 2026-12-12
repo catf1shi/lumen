@@ -1,6 +1,6 @@
 # S5M2 V3.7 电子快门声替换
 
-`SHUTTER.LMD` 是现有纯 L1 底座、Core ABI v9 的 SD 插件。原厂播放任务请求电子快门音时，插件返回卡上素材的 PCM。自动对焦提示、菜单声、机身静音和音量设置仍由原厂处理。机内 Shutter 页面可在多份素材间切换。实机扬声器听感待验。
+`SHUTTER.LMD` 是现有纯 L1 底座、Core ABI v9 及以上的 SD 插件。原厂播放任务请求电子快门音时，插件返回卡上素材的 PCM。自动对焦提示、菜单声、机身静音和音量设置仍由原厂处理。新版菜单在拍摄分类选择素材。实机扬声器听感待验。
 
 ## 准备音频
 
@@ -27,7 +27,7 @@ python3 mods/plugins/shutter_sound/convert_shutter_sound.py click.wav CLICK.RAW
 
 1. 在已有纯 L1 底座的卡上更新 `/LUMIX/LUMEN.LMD`。旧版底座从 `/LUMIX/S5M2DK.LMD` 加载 Core，使用该路径的卡须将同一份新 Core 复制到该文件名。将配套的 `SHUTTER.LMD`、`ISPCLEAN.LMD`、`FLSHFST.LMD` 放入 `/LUMIX/MODS/`。在原有 `LIST.TXT` 中为需要启用的插件各留一行。写卡后逐文件比对本地产物的字节与 CRC32。
 2. 首次带卡启动会在加载插件的卡槽创建 `/LUMIX/SHUTTER/`。将不同名字的音频放入该目录，再带卡启动。支持 FAT 8.3 可显示的 ASCII 短文件名，例如 `CLICK.RAW`、`SOFT.raw`。每次加载最多采集 64 个匹配短名，随后逐文件读取并校验。菜单按目录枚举顺序列出通过校验的文件。
-3. 在 Lumen OSD 中进入 **Shutter → Shutter sound**（中文为 **快门声 → 快门声**）。按 SET 打开列表，上下键或转盘移动光标，SET 确认，返回键取消。左侧标记表示当前已生效的选择。选中素材后下一次电子快门播放即采用新音色。
+3. 在 Lumen OSD 中进入 **拍摄 → 自定义快门声**（英文为 **Shoot → Shutter sound**，旧 Core v9 仍从 Shutter 进入）。按 SET 打开列表，上下键或转盘移动光标，SET 确认，返回键取消。右侧勾号表示当前已生效的选择。选中素材后下一次电子快门播放即采用新音色。
 4. **Stock / 原厂默认**始终可选。首次使用且没有选择记录时，有效的旧文件 `/LUMIX/SHUTTER.RAW` 会作为 Legacy 项继续生效。也可以将旧文件移入新目录，自行命名并在机内选中。显式选择 Stock 后，旧文件仍在卡上也会保持 Stock。
 5. 选择结果使用 `shutter` 命名空间的 A/B KV 保存，两个 32 位字完整编码短文件名的主体，确认时一并刷盘。文件被删除、改名或替换为无效内容时使用原厂音。播放开关注册为插件 RAM 的 `LIVE_ONLY` 受保护设置，PRE_FLUSH 停用播放，POWER_OFF 撤销数据区和两处播放钩子。原厂 EEPROM 音色、音量和静音设置继续生效。关机后移除插件或拔卡，冷启回到原厂播放路径。
 
@@ -80,7 +80,7 @@ python3 mods/verify_qemu.py coldboot --nand "$BASE_NAND" --card "$TEST_CARD" \
   --test-poweroff --nand-writeback
 ```
 
-此场景使用英文机内菜单和七插件清单。脚本分别在 Shutter、Flash Fast 的 Gap 行和 ISP Clean 的 Master Preset 上操作下拉框，并核对关闭后字节回读。用写回的 NAND 和同一张卡运行 `--verify-auto-restore --expect-restored --shutter-raw SECOND.RAW` 可重复检查文件恢复。换用 `--no-card --expect-stock` 检查原厂回退。
+此场景使用英文机内菜单和七插件清单。脚本操作快门声、闪光提速的取景升频和 ISP Clean 预设列表，并核对关闭后字节回读。用写回的 NAND 和同一张卡运行 `--verify-auto-restore --expect-restored --shutter-raw SECOND.RAW` 可重复检查文件恢复。换用 `--no-card --expect-stock` 检查原厂回退。
 
 本次使用 `v3.80-pure-l1-r1` 底座。最终构建通过了指定的 67 项单测和 32 项闪光灯插件测试。QEMU 暖关机时七个插件均完成清理，两处播放指令恢复原值，声音缓冲清零。用写回 NAND 带卡冷启后，两种采样率的缓冲都匹配 `SECOND.RAW`。用同一 NAND 无卡冷启后，两处播放指令保持原厂值。截图与日志分别位于本地 `work/shutter-menu/rc-boot1/`、`rc-boot2a/`、`rc-boot2b/` 和同名的 `.log` 文件。
 

@@ -57,7 +57,7 @@
 #define S5M2_OWNER_CORE      0xFEu
 
 #define S5M2_CORE_API_MAGIC 0x43415049u /* "CAPI" */
-#define S5M2_CORE_API_VER   9u
+#define S5M2_CORE_API_VER   10u
 #define S5M2_CORE_MAX_PLUGINS 16u
 #define S5M2_CORE_MAX_GSETS   64u
 #define S5M2_CORE_MAX_SERVICES 16u
@@ -67,16 +67,34 @@
 #define S5M2_OSD_ACT_TOGGLE   1u
 #define S5M2_OSD_ACT_QUICK    2u
 #define S5M2_OSD_ACT_RESET    3u
+#define S5M2_OSD_ACT_RESET_PAGE 4u /* keep independently placed settings */
+#define S5M2_OSD_ACT_MODE_CHANGED 5u /* opt-in ISP mode edge, outside rendering */
+
+/* ABI v10. A plugin owns its callbacks and row numbers. A placement routes
+ * one row or a contiguous group into the camera's fixed navigation tree. */
+enum s5m2_osd_target {
+    S5M2_OSD_PRESET, S5M2_OSD_BASIC, S5M2_OSD_ADVANCED, S5M2_OSD_KEEP,
+    S5M2_OSD_FLASH, S5M2_OSD_SOUND, S5M2_OSD_LIMIT, S5M2_OSD_BURST,
+    S5M2_OSD_TARGET_COUNT
+};
+struct s5m2_osd_placement { u8 target, first, count; };
 /* on_action(row, SELECT + index) commits one candidate. */
 #define S5M2_OSD_ACT_SELECT   0x100u
 #define S5M2_OSD_VAL_INFO     0u
 #define S5M2_OSD_VAL_TOGGLE   1u
 #define S5M2_OSD_VAL_PRESET   2u
 #define S5M2_OSD_VAL_ACTION   3u
+/* Legacy badge IDs are metadata. Lumen draws all states in neutral gray. */
 #define S5M2_OSD_BADGE_CYAN   0u
 #define S5M2_OSD_BADGE_GREEN  1u
 #define S5M2_OSD_BADGE_AMBER  2u
 #define S5M2_OSD_BADGE_RED    3u
+
+/* OpenVG RRGGBBAA. Keep alpha separate for the LiveView opt-in marker. */
+#define S5M2_OSD_GRAY(level, alpha) ((level) * 0x01010100u | (alpha))
+#define S5M2_HUD_DOT(alpha) S5M2_OSD_GRAY(0xed, alpha)
+#define S5M2_HUD_TEXT       S5M2_OSD_GRAY(0xf6, 0xff)
+#define S5M2_HUD_MUTED      S5M2_OSD_GRAY(0xc0, 0xff)
 
 #define S5M2_GS_FLAG_RESTORE_ON_BOOT (1u << 0)
 #define S5M2_GS_FLAG_LIVE_ONLY       (1u << 1)
@@ -328,6 +346,9 @@ struct s5m2_core_api {
     void  (*osd_clear_error)(void);
     int   (*osd_is_open)(void);
     void  (*osd_set_open)(int open);
+
+    /* ABI v10, appended. Call after osd_register_page in mod_main. */
+    int   (*osd_place_rows)(const struct s5m2_osd_placement *items, u32 count);
 };
 
 typedef int (*s5m2_plugin_entry_fn)(const struct s5m2_core_api *api);

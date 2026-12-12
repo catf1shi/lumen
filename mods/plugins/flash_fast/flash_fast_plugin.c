@@ -683,9 +683,9 @@ static int hud(u16 *out, u32 cap, u32 *dot, u32 *color) {
     if (!(LOAD(config) & HUD_ON) || !out || !cap)
         return 0;
     if (dot)
-        *dot = 0xffc594feu; /* Core opt-in LiveView HUD marker (alpha FE). */
+        *dot = S5M2_HUD_DOT(0xfe); /* Core opt-in LiveView HUD marker (alpha FE). */
     if (color)
-        *color = 0xf6f6f2ffu;
+        *color = S5M2_HUD_TEXT;
     u64 sample = LOAD(hud_intervals);
     u32 avg = sample >> 32, last = (u32)sample;
     if (!avg || !last)
@@ -709,7 +709,7 @@ static u32 pill_text(u16 *out, u32 cap) {
 }
 static void pill(u16 *out, u32 cap, u32 *color) {
     if (color)
-        *color = 0xf6f6f2ffu;
+        *color = S5M2_HUD_TEXT;
     (void)pill_text(out, cap);
 }
 
@@ -747,6 +747,15 @@ static int get_item(u32 i, struct s5m2_osd_item_view *v) {
     v->badge_color = S5M2_OSD_BADGE_CYAN;
     const struct flash_choices *ch = &choices[i];
     const u16 *const *labels = zh() ? ch->cn : ch->en;
+    if (api->api_ver >= 10) {
+        static const u16 *const refresh[][3] = {
+            {u"Off", u"LCD 120 Hz", u"LCD + EVF 120 Hz"},
+            {u"关闭", u"LCD 120 Hz", u"LCD + EVF 120 Hz"}
+        };
+        if (i == PRESET) v->name_u16 = zh() ? u"提速预设" : u"Speed preset";
+        if (i == SYNC) v->name_u16 = zh() ? u"同步复用" : u"Sync reuse";
+        if (i == BOOST) labels = refresh[!!zh()];
+    }
     u32 n = selection(ch, c);
     int toggle = i == FASTLANE || i == BURST_HUD;
     v->val_kind = toggle ? S5M2_OSD_VAL_TOGGLE : S5M2_OSD_VAL_PRESET;
@@ -764,7 +773,9 @@ static int action(u32 i, u32 kind) {
     if (!LOAD(active) || i >= COUNT(rows))
         return -1;
     u32 old = LOAD(config), c;
-    if (kind == S5M2_OSD_ACT_RESET) {
+    if (kind == S5M2_OSD_ACT_RESET_PAGE) {
+        c = old & HUD_ON;
+    } else if (kind == S5M2_OSD_ACT_RESET) {
         c = 0;
     } else {
         if (kind == S5M2_OSD_ACT_QUICK)
@@ -889,6 +900,13 @@ int mod_main(const struct s5m2_core_api *core) {
     rc = api->register_deinit(on_deinit);
     if (!rc)
         rc = api->osd_register_page(&page);
+    if (!rc && api->api_ver >= 10 && api->osd_place_rows) {
+        static const struct s5m2_osd_placement places[] = {
+            {S5M2_OSD_FLASH, PRESET, BOOST-PRESET+1},
+            {S5M2_OSD_BURST, BURST_HUD, 1}
+        };
+        rc = api->osd_place_rows(places, COUNT(places));
+    }
     if (!rc)
         rc = api->osd_register_hud(&overlay);
     if (rc)

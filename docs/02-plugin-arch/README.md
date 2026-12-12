@@ -2,7 +2,7 @@
 
 [← 返回文档总目录](../README.md)
 
-包含 RTOS 微加载器 `sd_loader`、SMU 托管堆、LMOD v2 重定位、动态 Hook 引擎、ABI v7/v8 基础设施与 OSD/PS_MGR 修复记录。
+包含 RTOS 微加载器 `sd_loader`、SMU 托管堆、LMOD v2 重定位、动态 Hook 引擎、Core ABI v10 四分类菜单、双主题、原生 Fn 与 PS_MGR 实证。
 
 ## 文档列表
 
@@ -19,3 +19,4 @@
 - [145-S5M2-P13机内OSD框架与Fn快捷键集成及ISP_CLEAN插件实现.md](145-S5M2-P13机内OSD框架与Fn快捷键集成及ISP_CLEAN插件实现.md) — 145 · 机内 OSD、原生 Fn、Core ABI v9 选项列表与 ISP Clean
 - [148-PS_MGR与A2_LogC3深度ISP审计与修复记录.md](148-PS_MGR与A2_LogC3深度ISP审计与修复记录.md) — 148 · `PS_MGR` 与 A2 / LogC3 深度 ISP 审计及修复记录
 - [149-闪光灯提速插件FLSHFST交接-2026-12-12.md](149-闪光灯提速插件FLSHFST交接-2026-12-12.md) — 149 · 闪光灯提速插件 `FLSHFST.LMD` 交接（2026-12-12）
+- [150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v10.md](150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v10.md) — 150 · Lumen 四分类机内菜单、双主题无彩色高亮、Core ABI v10 与 QEMU 验证

@@ -11,7 +11,7 @@ struct sound_list {
 
 static struct sound_list catalog;
 static u16 labels[SOUND_CAP][13];
-static const u16 *options[SOUND_CAP + 2];
+static const u16 *options[2][SOUND_CAP + 2];
 static u32 option_count, legacy_index;
 
 static int chinese_font(void)
@@ -96,7 +96,8 @@ static void scan_sounds(u64 mount, u32 *frames)
 {
     catalog.count = 0;
     option_count = 1;
-    options[0] = chinese_font() ? u"原厂默认" : u"Stock";
+    options[0][0] = u"Stock";
+    options[1][0] = u"原厂默认";
     legacy_index = 0;
     if (!mount) return;
     if (scan_mount(mount)) catalog.count = 0;
@@ -110,11 +111,12 @@ static void scan_sounds(u64 mount, u32 *frames)
             catalog.names[j].text[k] = c;
             labels[j][k] = (u8)c;
         }
-        options[j+1] = labels[j];
+        options[0][j+1] = options[1][j+1] = labels[j];
     }
     if (read_pcm(RAW_PATH, frames, &n)) {
         legacy_index = option_count++;
-        options[legacy_index] = chinese_font() ? u"旧版 SHUTTER.RAW" : u"Legacy SHUTTER.RAW";
+        options[0][legacy_index] = u"Legacy SHUTTER.RAW";
+        options[1][legacy_index] = u"旧版 SHUTTER.RAW";
     }
 }
 

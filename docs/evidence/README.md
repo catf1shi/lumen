@@ -6,6 +6,8 @@
 
 - `a2-lite4k60/`
 - `lmod/`
+- [lumen-menu/](lumen-menu/) · Lumen 机内菜单、[双主题无彩色高亮与 QEMU 冷启动验证](../02-plugin-arch/150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v10.md#双主题无彩色高亮)
+- [lumen-web/](lumen-web/) · Chromium 桌面和移动端的[无彩色高亮与对比度验证](../../web/README.md#回归)
 - `mp4lite-4k60/`
 - `plugin-4k60/`
 - `plugin-a2/`

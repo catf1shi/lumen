@@ -50,8 +50,6 @@ _Static_assert(sizeof(struct s5m2_core_ledger) <= 16384u,
                "s5m2_core_ledger exceeds 16 KiB budget");
 _Static_assert(sizeof(struct s5m2_hook_state) <= S5M2_HOOK_STATE_SIZE,
                "s5m2_hook_state exceeds 64 KiB budget");
-_Static_assert(sizeof(struct s5m2_ui_state) <= S5M2_UI_STATE_SIZE,
-               "s5m2_ui_state exceeds 64 KiB budget");
 
 static const struct lmod_api *s_host_api = 0;
 static struct s5m2_core_ledger *s_ledger = (struct s5m2_core_ledger *)S5M2_LEDGER_VA;
@@ -338,7 +336,10 @@ static int api_kv_set_u32_ns(const char *ns, const char *key, u32 val)
 
 static int api_kv_flush(void)
 {
+    if (s_rt->pwroff_in_progress) return -1;
     int rc = s5m2_kv_flush(&s_kv);
+    if (s_ui->magic == S5M2_UI_MAGIC)
+        s_ui->kv_error = rc != 0;
     s_ledger->kv_active_slot = s_kv.active_slot;
     s_ledger->kv_generation = s_kv.generation;
     s_ledger->kv_flush_count = s_kv.flush_count;
@@ -780,6 +781,7 @@ static int core_ui_toggle_mod(u32 rec_idx)
     if (!s_ledger || s_ledger->magic != S5M2_LEDGER_MAGIC ||
         rec_idx >= s_ledger->listed_count || rec_idx >= S5M2_CORE_MAX_PLUGINS)
         return -1;
+    if (s_rt->pwroff_in_progress) return -1;
     rec = &s_ledger->records[rec_idx];
     if ((rec->reserved[0] & S5M2_PLG_REC_CORE) != 0u ||
         ui_is_protected_mod_name(rec->name))
@@ -805,13 +807,6 @@ static const struct s5m2_ui_mgr_ops k_ui_mgr_ops = {
     .get_ledger = core_ui_get_ledger,
     .toggle_mod = core_ui_toggle_mod,
 };
-
-static int core_ui_tab_item_cb(struct s5m2_ui_state *ui, u32 tab, u32 idx,
-                               struct s5m2_osd_item_view *out,
-                               u16 *scratch, u32 scratch_cap)
-{
-    return ui_tab_get_item(ui, tab, idx, out, scratch, scratch_cap, &k_ui_mgr_ops);
-}
 
 static int core_ui_patch_u64(u64 va, u64 expect_orig, u64 new_val)
 {
@@ -844,8 +839,8 @@ static void hk_ui_mymenu_exec(void)
 {
     if (s_ui && s_ui->magic == S5M2_UI_MAGIC &&
         *(const volatile u16 *)VA_MYMENU_CUR_SEL_ID == S5M2_MYMENU_ID_S5M2DK_OSD) {
+        ui_reset_navigation(s_ui);
         s_ui->open = 1u;
-        s_ui->option_open = 0u;
         s_ui->close_pending = 0u;
         s_ui->close_to_lv = 0u;
         s_ui->close_clean_cnt = 0u;
@@ -998,6 +993,20 @@ static void hk_ui_process_key(u32 is_init, struct s5m2_key_packet *pkt)
         consumed = ui_process_key_packet(s_ui, pkt, &k_ui_mgr_ops);
     if (s_ui && s_ui->orig_process_key)
         ((void (*)(u32, struct s5m2_key_packet *))s_ui->orig_process_key)(is_init, pkt);
+    /* S5M2 V3.7 shooting mode and video flag, observed on V/P/A/S/M.
+     * Sample from the existing key task. Never touch SD from VG or shutdown. */
+    if (s_ui && s_ui->magic == S5M2_UI_MAGIC && !s_rt->pwroff_in_progress && !is_init && pkt) {
+        const volatile u8 *mode = (const volatile u8 *)0x115D9B150ULL;
+        u32 current = mode[0] | ((mode[6] & 1u) << 8);
+        if (s_ui->mode_valid && current != s_ui->last_mode) {
+            struct s5m2_osd_page_desc *p = ui_binding(s_ui,S5M2_OSD_KEEP);
+            if (p && p->on_action &&
+                p->on_action(s_ui->routes[S5M2_OSD_KEEP].first,S5M2_OSD_ACT_MODE_CHANGED))
+                s_ui->notice = MSG_ERROR;
+        }
+        s_ui->last_mode = current;
+        s_ui->mode_valid = 1;
+    }
     if (consumed) {
         s_ui->desired_gen++;
         if (was_open && s_ui->open == 0u) {
@@ -1061,8 +1070,7 @@ static u32 hk_ui_gmw_swap(void)
 
 static u32 hk_ui_egl_swap(void *dpy, void *surf)
 {
-    u32 rc = ui_render_on_swap(s_ui, dpy, surf, ui_tab_get_count,
-                               core_ui_tab_item_cb, ui_builtin_tab_info);
+    u32 rc = ui_render_on_swap(s_ui, dpy, surf, &k_ui_mgr_ops);
     core_sync_ui_ledger();
     return rc;
 }
@@ -1145,7 +1153,8 @@ static void core_ui_unregister_owner(u32 owner_slot)
         return;
     for (i = 0u; i < S5M2_OSD_MAX_PAGES; i++) {
         if (s_ui->pages[i].active && s_ui->pages[i].owner_slot == owner_slot) {
-            if (s_ui->active_tab == i) s_ui->option_open = 0u;
+            ui_reset_navigation(s_ui);
+            ui_remove_routes(s_ui, i);
             s_ui->pages[i].active = 0u;
             __asm__ volatile("dmb ishst" ::: "memory");
             core_zero(&s_ui->pages[i], (u32)sizeof(s_ui->pages[i]));
@@ -1185,6 +1194,11 @@ static int api_osd_register_page(const struct s5m2_osd_page_desc *desc)
     s_ui->pages[slot].active = 1u;
     core_ui_recount_locked();
     return 0;
+}
+
+static int api_osd_place_rows(const struct s5m2_osd_placement *items, u32 count)
+{
+    return ui_place_rows(s_ui, s_current_owner, items, count);
 }
 
 static int api_osd_register_hud(const struct s5m2_osd_hud_desc *desc)
@@ -1249,8 +1263,8 @@ static void api_osd_set_open(int open)
     if (!s_ui || s_ui->magic != S5M2_UI_MAGIC)
         return;
     want = open ? 1u : 0u;
+    ui_reset_navigation(s_ui);
     s_ui->open = want;
-    s_ui->option_open = 0u;
     if (want != 0u) {
         s_ui->close_pending = 0u;
         s_ui->close_to_lv = 0u;
@@ -1283,6 +1297,7 @@ static void core_ui_prepare(void)
         s_ui->vote_active_out = 0xFFu;
     }
     s_ui->hud_enabled = 0u;
+    s_ui->dark = api_kv_get_u32_ns("s5m2dk", "theme", &kv_v) == S5M2_KV_OK && kv_v == 1u;
     if (api_kv_get_u32_ns("s5m2dk", "mm_osd_idx", &kv_v) == S5M2_KV_OK &&
         kv_v < S5M2_MYMENU_SLOT_CNT) {
         if (ui_mymenu_insert_at((volatile u16 *)VA_MYMENU_EEP_BASE,
@@ -1399,6 +1414,7 @@ static struct s5m2_core_api s_core_api = {
     .osd_clear_error = api_osd_clear_error,
     .osd_is_open = api_osd_is_open,
     .osd_set_open = api_osd_set_open,
+    .osd_place_rows = api_osd_place_rows,
 };
 
 /* ---- P0.1: Warm Power-Off / Sleep Self-Cleanup (Zero SD I/O) ---- */
