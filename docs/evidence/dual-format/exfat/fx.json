@@ -1,0 +1,568 @@
+{
+  "input": {
+    "/LUMIX": null,
+    "/LUMIX/CORE.LOG": {
+      "size": 121,
+      "crc32": "7e8b28bf",
+      "sha256": "7cdaeef9053cec0a15b49d171878d2d7a684daa34d5db5798439250478dd43aa"
+    },
+    "/LUMIX/EXTRA": null,
+    "/LUMIX/EXTRA/BLANK": {
+      "size": 0,
+      "crc32": "00000000",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "/LUMIX/EXTRA/CHUNKS.DAT": {
+      "size": 65792,
+      "crc32": "6d4d0c00",
+      "sha256": "120c518a83325c66464701a6ee080302f332bc768ea3f60473b209f1bfb091df"
+    },
+    "/LUMIX/EXTRA/CROSS.DAT": {
+      "size": 262401,
+      "crc32": "a179e2df",
+      "sha256": "c257e176c259d7461def62f4a3aaf8f20e4c361db06113a198f83edaa0fa0624"
+    },
+    "/LUMIX/EXTRA/EMPTY": null,
+    "/LUMIX/LUMEN.LMD": {
+      "size": 91528,
+      "crc32": "4c2ced29",
+      "sha256": "db92f2032cb344e409fe593b6e5ec5b3e60e373198df34967cd97eccbc09be88"
+    },
+    "/LUMIX/MODS": null,
+    "/LUMIX/MODS/CINEA2.LMD": {
+      "size": 66544,
+      "crc32": "839601c2",
+      "sha256": "b68c39079366fd281dc6972154d49d532ed71f468ed8586b3cda4e0efc2bc1b6"
+    },
+    "/LUMIX/MODS/DUALFMT.LMD": {
+      "size": 8400,
+      "crc32": "57081347",
+      "sha256": "ec154e36af19613d61b72065b3d2b72a473e78efc30220cac7e1043d0fc44339"
+    },
+    "/LUMIX/MODS/FLSHFST.LMD": {
+      "size": 14600,
+      "crc32": "a9e3e40a",
+      "sha256": "1edfc9504d2739c097fd76ba570c8a9eacd47befbc58e11a6ceb7b5dd5d3727a"
+    },
+    "/LUMIX/MODS/ISPCLEAN.LMD": {
+      "size": 13656,
+      "crc32": "d7a59c7f",
+      "sha256": "024b118676d2849dc4d62d2721d40f09cb6a16954e6f2026109c28d03a8ada0d"
+    },
+    "/LUMIX/MODS/LIST.TXT": {
+      "size": 94,
+      "crc32": "c745daf9",
+      "sha256": "958d15f255db1987508aebff0c1f982c695ad414dd13a2a2687a1c0bcbf1913b"
+    },
+    "/LUMIX/MODS/LITE60.LMD": {
+      "size": 7536,
+      "crc32": "952d1fa4",
+      "sha256": "26c3b73752f5c6b712c5155a6469b831365be81b3cef4f372b06923f069a315b"
+    },
+    "/LUMIX/MODS/LOGC3.LMD": {
+      "size": 65300,
+      "crc32": "270ba11b",
+      "sha256": "3c1bf58bd9a1a9411d2813768d30126089a26add0c32d746d216f33c5202f12d"
+    },
+    "/LUMIX/MODS/PS_MGR.LMD": {
+      "size": 26476,
+      "crc32": "5dc7f4ea",
+      "sha256": "787d0842e2faf6c76ef08bfdd8480646d4151f4ea0c159e1a514aead5318b4ae"
+    },
+    "/LUMIX/MODS/SHUTTER.LMD": {
+      "size": 6520,
+      "crc32": "f9ede066",
+      "sha256": "232303be39d95c86f84ab5ba51a507322d698412d8b379ca748f0250b212cb3d"
+    },
+    "/LUMIX/SHUTTER": null,
+    "/LUMIX/SHUTTER/FIRST.RAW": {
+      "size": 692,
+      "crc32": "bacb01f1",
+      "sha256": "b79715064486aee14ffe332cfbebe38c290c8fcf89cf1bc83764a524c75346e1"
+    },
+    "/LUMIX/SHUTTER/HEADER.RAW": {
+      "size": 8,
+      "crc32": "38c27f82",
+      "sha256": "b65a0066661b1392a64f3c6d15638c1bfec08a5b661ba9651951e8ecabf39f9b"
+    },
+    "/LUMIX/SHUTTER/ODD.RAW": {
+      "size": 3,
+      "crc32": "822b39fb",
+      "sha256": "2f05d4b689d270cafb02285f35f44866f7dc8a2d368a3f9d1124373eeab31fb1"
+    },
+    "/LUMIX/SHUTTER/OVER.RAW": {
+      "size": 65540,
+      "crc32": "ed267405",
+      "sha256": "3c78fb99a026e181c88fd31947d06ac9e4106ac5e922462fabe089ca1de9f9b3"
+    },
+    "/LUMIX/SHUTTER/SECOND.RAW": {
+      "size": 3036,
+      "crc32": "9da84fe2",
+      "sha256": "f000d2252611c05bf4c5a2e36be92d73ca7f36346deee32b6cd6192247e994d9"
+    },
+    "/LUMIX/UD_A.BIN": {
+      "size": 549,
+      "crc32": "2144df1c",
+      "sha256": "f014d114f9615a86a5f40011db766c1a0773dd7136686c31664925bb0c3ca3c9",
+      "generation": 33,
+      "body_crc32": "7917def2"
+    },
+    "/LUMIX/UD_B.BIN": {
+      "size": 549,
+      "crc32": "2144df1c",
+      "sha256": "79b512008799f19c30de3b04f04dfaaf0a4163a6de309acf4745af487948312a",
+      "generation": 32,
+      "body_crc32": "367f9796"
+    }
+  },
+  "before": [
+    {
+      "fs": "fat32",
+      "size": 4294967296,
+      "lba": 8192,
+      "cluster": 32768,
+      "label": "LUMIX",
+      "bpb_label": "LUMIX",
+      "root": [
+        "ERASE.ME",
+        "LUMIX/"
+      ],
+      "native": []
+    },
+    {
+      "fs": "exfat",
+      "size": 68719476736,
+      "lba": 32768,
+      "cluster": 131072,
+      "label": "TESTTWO",
+      "upcase": 260,
+      "root": [
+        "ERASE.ME"
+      ],
+      "native": []
+    }
+  ],
+  "confirmed": {
+    "/LUMIX": null,
+    "/LUMIX/CORE.LOG": {
+      "size": 122,
+      "crc32": "76a264f8",
+      "sha256": "18a781d83cfe8b68eb0ca9f5ab54cd41b0bffaa492ff4bf85c97e9e0b360a8d0"
+    },
+    "/LUMIX/EXTRA": null,
+    "/LUMIX/EXTRA/BLANK": {
+      "size": 0,
+      "crc32": "00000000",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "/LUMIX/EXTRA/CHUNKS.DAT": {
+      "size": 65792,
+      "crc32": "6d4d0c00",
+      "sha256": "120c518a83325c66464701a6ee080302f332bc768ea3f60473b209f1bfb091df"
+    },
+    "/LUMIX/EXTRA/CROSS.DAT": {
+      "size": 262401,
+      "crc32": "a179e2df",
+      "sha256": "c257e176c259d7461def62f4a3aaf8f20e4c361db06113a198f83edaa0fa0624"
+    },
+    "/LUMIX/EXTRA/EMPTY": null,
+    "/LUMIX/LUMEN.LMD": {
+      "size": 91528,
+      "crc32": "4c2ced29",
+      "sha256": "db92f2032cb344e409fe593b6e5ec5b3e60e373198df34967cd97eccbc09be88"
+    },
+    "/LUMIX/MODS": null,
+    "/LUMIX/MODS/CINEA2.LMD": {
+      "size": 66544,
+      "crc32": "839601c2",
+      "sha256": "b68c39079366fd281dc6972154d49d532ed71f468ed8586b3cda4e0efc2bc1b6"
+    },
+    "/LUMIX/MODS/DUALFMT.LMD": {
+      "size": 8400,
+      "crc32": "57081347",
+      "sha256": "ec154e36af19613d61b72065b3d2b72a473e78efc30220cac7e1043d0fc44339"
+    },
+    "/LUMIX/MODS/FLSHFST.LMD": {
+      "size": 14600,
+      "crc32": "a9e3e40a",
+      "sha256": "1edfc9504d2739c097fd76ba570c8a9eacd47befbc58e11a6ceb7b5dd5d3727a"
+    },
+    "/LUMIX/MODS/ISPCLEAN.LMD": {
+      "size": 13656,
+      "crc32": "d7a59c7f",
+      "sha256": "024b118676d2849dc4d62d2721d40f09cb6a16954e6f2026109c28d03a8ada0d"
+    },
+    "/LUMIX/MODS/LIST.TXT": {
+      "size": 94,
+      "crc32": "c745daf9",
+      "sha256": "958d15f255db1987508aebff0c1f982c695ad414dd13a2a2687a1c0bcbf1913b"
+    },
+    "/LUMIX/MODS/LITE60.LMD": {
+      "size": 7536,
+      "crc32": "952d1fa4",
+      "sha256": "26c3b73752f5c6b712c5155a6469b831365be81b3cef4f372b06923f069a315b"
+    },
+    "/LUMIX/MODS/LOGC3.LMD": {
+      "size": 65300,
+      "crc32": "270ba11b",
+      "sha256": "3c1bf58bd9a1a9411d2813768d30126089a26add0c32d746d216f33c5202f12d"
+    },
+    "/LUMIX/MODS/PS_MGR.LMD": {
+      "size": 26476,
+      "crc32": "5dc7f4ea",
+      "sha256": "787d0842e2faf6c76ef08bfdd8480646d4151f4ea0c159e1a514aead5318b4ae"
+    },
+    "/LUMIX/MODS/SHUTTER.LMD": {
+      "size": 6520,
+      "crc32": "f9ede066",
+      "sha256": "232303be39d95c86f84ab5ba51a507322d698412d8b379ca748f0250b212cb3d"
+    },
+    "/LUMIX/SHUTTER": null,
+    "/LUMIX/SHUTTER/FIRST.RAW": {
+      "size": 692,
+      "crc32": "bacb01f1",
+      "sha256": "b79715064486aee14ffe332cfbebe38c290c8fcf89cf1bc83764a524c75346e1"
+    },
+    "/LUMIX/SHUTTER/HEADER.RAW": {
+      "size": 8,
+      "crc32": "38c27f82",
+      "sha256": "b65a0066661b1392a64f3c6d15638c1bfec08a5b661ba9651951e8ecabf39f9b"
+    },
+    "/LUMIX/SHUTTER/ODD.RAW": {
+      "size": 3,
+      "crc32": "822b39fb",
+      "sha256": "2f05d4b689d270cafb02285f35f44866f7dc8a2d368a3f9d1124373eeab31fb1"
+    },
+    "/LUMIX/SHUTTER/OVER.RAW": {
+      "size": 65540,
+      "crc32": "ed267405",
+      "sha256": "3c78fb99a026e181c88fd31947d06ac9e4106ac5e922462fabe089ca1de9f9b3"
+    },
+    "/LUMIX/SHUTTER/SECOND.RAW": {
+      "size": 3036,
+      "crc32": "9da84fe2",
+      "sha256": "f000d2252611c05bf4c5a2e36be92d73ca7f36346deee32b6cd6192247e994d9"
+    },
+    "/LUMIX/UD_A.BIN": {
+      "size": 549,
+      "crc32": "2144df1c",
+      "sha256": "94b342b4a7f14ad31daa944c6f16812457f004c49c15431d4f42c6d3d9cadd18",
+      "generation": 35,
+      "body_crc32": "e1891cde"
+    },
+    "/LUMIX/UD_B.BIN": {
+      "size": 549,
+      "crc32": "2144df1c",
+      "sha256": "a852fa2edb3f645c02c956ea78797484b973b208c5a066122c8962107f4bc6fe",
+      "generation": 36,
+      "body_crc32": "24fbdd53"
+    }
+  },
+  "backup": {
+    "/LUMIX": null,
+    "/LUMIX/CORE.LOG": {
+      "size": 122,
+      "crc32": "76a264f8",
+      "sha256": "18a781d83cfe8b68eb0ca9f5ab54cd41b0bffaa492ff4bf85c97e9e0b360a8d0"
+    },
+    "/LUMIX/EXTRA": null,
+    "/LUMIX/EXTRA/BLANK": {
+      "size": 0,
+      "crc32": "00000000",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "/LUMIX/EXTRA/CHUNKS.DAT": {
+      "size": 65792,
+      "crc32": "6d4d0c00",
+      "sha256": "120c518a83325c66464701a6ee080302f332bc768ea3f60473b209f1bfb091df"
+    },
+    "/LUMIX/EXTRA/CROSS.DAT": {
+      "size": 262401,
+      "crc32": "a179e2df",
+      "sha256": "c257e176c259d7461def62f4a3aaf8f20e4c361db06113a198f83edaa0fa0624"
+    },
+    "/LUMIX/EXTRA/EMPTY": null,
+    "/LUMIX/LUMEN.LMD": {
+      "size": 91528,
+      "crc32": "4c2ced29",
+      "sha256": "db92f2032cb344e409fe593b6e5ec5b3e60e373198df34967cd97eccbc09be88"
+    },
+    "/LUMIX/MODS": null,
+    "/LUMIX/MODS/CINEA2.LMD": {
+      "size": 66544,
+      "crc32": "839601c2",
+      "sha256": "b68c39079366fd281dc6972154d49d532ed71f468ed8586b3cda4e0efc2bc1b6"
+    },
+    "/LUMIX/MODS/DUALFMT.LMD": {
+      "size": 8400,
+      "crc32": "57081347",
+      "sha256": "ec154e36af19613d61b72065b3d2b72a473e78efc30220cac7e1043d0fc44339"
+    },
+    "/LUMIX/MODS/FLSHFST.LMD": {
+      "size": 14600,
+      "crc32": "a9e3e40a",
+      "sha256": "1edfc9504d2739c097fd76ba570c8a9eacd47befbc58e11a6ceb7b5dd5d3727a"
+    },
+    "/LUMIX/MODS/ISPCLEAN.LMD": {
+      "size": 13656,
+      "crc32": "d7a59c7f",
+      "sha256": "024b118676d2849dc4d62d2721d40f09cb6a16954e6f2026109c28d03a8ada0d"
+    },
+    "/LUMIX/MODS/LIST.TXT": {
+      "size": 94,
+      "crc32": "c745daf9",
+      "sha256": "958d15f255db1987508aebff0c1f982c695ad414dd13a2a2687a1c0bcbf1913b"
+    },
+    "/LUMIX/MODS/LITE60.LMD": {
+      "size": 7536,
+      "crc32": "952d1fa4",
+      "sha256": "26c3b73752f5c6b712c5155a6469b831365be81b3cef4f372b06923f069a315b"
+    },
+    "/LUMIX/MODS/LOGC3.LMD": {
+      "size": 65300,
+      "crc32": "270ba11b",
+      "sha256": "3c1bf58bd9a1a9411d2813768d30126089a26add0c32d746d216f33c5202f12d"
+    },
+    "/LUMIX/MODS/PS_MGR.LMD": {
+      "size": 26476,
+      "crc32": "5dc7f4ea",
+      "sha256": "787d0842e2faf6c76ef08bfdd8480646d4151f4ea0c159e1a514aead5318b4ae"
+    },
+    "/LUMIX/MODS/SHUTTER.LMD": {
+      "size": 6520,
+      "crc32": "f9ede066",
+      "sha256": "232303be39d95c86f84ab5ba51a507322d698412d8b379ca748f0250b212cb3d"
+    },
+    "/LUMIX/SHUTTER": null,
+    "/LUMIX/SHUTTER/FIRST.RAW": {
+      "size": 692,
+      "crc32": "bacb01f1",
+      "sha256": "b79715064486aee14ffe332cfbebe38c290c8fcf89cf1bc83764a524c75346e1"
+    },
+    "/LUMIX/SHUTTER/HEADER.RAW": {
+      "size": 8,
+      "crc32": "38c27f82",
+      "sha256": "b65a0066661b1392a64f3c6d15638c1bfec08a5b661ba9651951e8ecabf39f9b"
+    },
+    "/LUMIX/SHUTTER/ODD.RAW": {
+      "size": 3,
+      "crc32": "822b39fb",
+      "sha256": "2f05d4b689d270cafb02285f35f44866f7dc8a2d368a3f9d1124373eeab31fb1"
+    },
+    "/LUMIX/SHUTTER/OVER.RAW": {
+      "size": 65540,
+      "crc32": "ed267405",
+      "sha256": "3c78fb99a026e181c88fd31947d06ac9e4106ac5e922462fabe089ca1de9f9b3"
+    },
+    "/LUMIX/SHUTTER/SECOND.RAW": {
+      "size": 3036,
+      "crc32": "9da84fe2",
+      "sha256": "f000d2252611c05bf4c5a2e36be92d73ca7f36346deee32b6cd6192247e994d9"
+    },
+    "/LUMIX/UD_A.BIN": {
+      "size": 549,
+      "crc32": "2144df1c",
+      "sha256": "94b342b4a7f14ad31daa944c6f16812457f004c49c15431d4f42c6d3d9cadd18",
+      "generation": 35,
+      "body_crc32": "e1891cde"
+    },
+    "/LUMIX/UD_B.BIN": {
+      "size": 549,
+      "crc32": "2144df1c",
+      "sha256": "a852fa2edb3f645c02c956ea78797484b973b208c5a066122c8962107f4bc6fe",
+      "generation": 36,
+      "body_crc32": "24fbdd53"
+    }
+  },
+  "status": [
+    827147844,
+    8,
+    0,
+    0,
+    26,
+    2,
+    2,
+    2,
+    1,
+    2,
+    2,
+    2,
+    0,
+    0,
+    0,
+    40967,
+    40967
+  ],
+  "final": {
+    "/LUMIX": null,
+    "/LUMIX/CORE.LOG": {
+      "size": 122,
+      "crc32": "76a264f8",
+      "sha256": "18a781d83cfe8b68eb0ca9f5ab54cd41b0bffaa492ff4bf85c97e9e0b360a8d0"
+    },
+    "/LUMIX/EXTRA": null,
+    "/LUMIX/EXTRA/BLANK": {
+      "size": 0,
+      "crc32": "00000000",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "/LUMIX/EXTRA/CHUNKS.DAT": {
+      "size": 65792,
+      "crc32": "6d4d0c00",
+      "sha256": "120c518a83325c66464701a6ee080302f332bc768ea3f60473b209f1bfb091df"
+    },
+    "/LUMIX/EXTRA/CROSS.DAT": {
+      "size": 262401,
+      "crc32": "a179e2df",
+      "sha256": "c257e176c259d7461def62f4a3aaf8f20e4c361db06113a198f83edaa0fa0624"
+    },
+    "/LUMIX/EXTRA/EMPTY": null,
+    "/LUMIX/LUMEN.LMD": {
+      "size": 91528,
+      "crc32": "4c2ced29",
+      "sha256": "db92f2032cb344e409fe593b6e5ec5b3e60e373198df34967cd97eccbc09be88"
+    },
+    "/LUMIX/MODS": null,
+    "/LUMIX/MODS/CINEA2.LMD": {
+      "size": 66544,
+      "crc32": "839601c2",
+      "sha256": "b68c39079366fd281dc6972154d49d532ed71f468ed8586b3cda4e0efc2bc1b6"
+    },
+    "/LUMIX/MODS/DUALFMT.LMD": {
+      "size": 8400,
+      "crc32": "57081347",
+      "sha256": "ec154e36af19613d61b72065b3d2b72a473e78efc30220cac7e1043d0fc44339"
+    },
+    "/LUMIX/MODS/FLSHFST.LMD": {
+      "size": 14600,
+      "crc32": "a9e3e40a",
+      "sha256": "1edfc9504d2739c097fd76ba570c8a9eacd47befbc58e11a6ceb7b5dd5d3727a"
+    },
+    "/LUMIX/MODS/ISPCLEAN.LMD": {
+      "size": 13656,
+      "crc32": "d7a59c7f",
+      "sha256": "024b118676d2849dc4d62d2721d40f09cb6a16954e6f2026109c28d03a8ada0d"
+    },
+    "/LUMIX/MODS/LIST.TXT": {
+      "size": 94,
+      "crc32": "c745daf9",
+      "sha256": "958d15f255db1987508aebff0c1f982c695ad414dd13a2a2687a1c0bcbf1913b"
+    },
+    "/LUMIX/MODS/LITE60.LMD": {
+      "size": 7536,
+      "crc32": "952d1fa4",
+      "sha256": "26c3b73752f5c6b712c5155a6469b831365be81b3cef4f372b06923f069a315b"
+    },
+    "/LUMIX/MODS/LOGC3.LMD": {
+      "size": 65300,
+      "crc32": "270ba11b",
+      "sha256": "3c1bf58bd9a1a9411d2813768d30126089a26add0c32d746d216f33c5202f12d"
+    },
+    "/LUMIX/MODS/PS_MGR.LMD": {
+      "size": 26476,
+      "crc32": "5dc7f4ea",
+      "sha256": "787d0842e2faf6c76ef08bfdd8480646d4151f4ea0c159e1a514aead5318b4ae"
+    },
+    "/LUMIX/MODS/SHUTTER.LMD": {
+      "size": 6520,
+      "crc32": "f9ede066",
+      "sha256": "232303be39d95c86f84ab5ba51a507322d698412d8b379ca748f0250b212cb3d"
+    },
+    "/LUMIX/SHUTTER": null,
+    "/LUMIX/SHUTTER/FIRST.RAW": {
+      "size": 692,
+      "crc32": "bacb01f1",
+      "sha256": "b79715064486aee14ffe332cfbebe38c290c8fcf89cf1bc83764a524c75346e1"
+    },
+    "/LUMIX/SHUTTER/HEADER.RAW": {
+      "size": 8,
+      "crc32": "38c27f82",
+      "sha256": "b65a0066661b1392a64f3c6d15638c1bfec08a5b661ba9651951e8ecabf39f9b"
+    },
+    "/LUMIX/SHUTTER/ODD.RAW": {
+      "size": 3,
+      "crc32": "822b39fb",
+      "sha256": "2f05d4b689d270cafb02285f35f44866f7dc8a2d368a3f9d1124373eeab31fb1"
+    },
+    "/LUMIX/SHUTTER/OVER.RAW": {
+      "size": 65540,
+      "crc32": "ed267405",
+      "sha256": "3c78fb99a026e181c88fd31947d06ac9e4106ac5e922462fabe089ca1de9f9b3"
+    },
+    "/LUMIX/SHUTTER/SECOND.RAW": {
+      "size": 3036,
+      "crc32": "9da84fe2",
+      "sha256": "f000d2252611c05bf4c5a2e36be92d73ca7f36346deee32b6cd6192247e994d9"
+    },
+    "/LUMIX/UD_A.BIN": {
+      "size": 549,
+      "crc32": "2144df1c",
+      "sha256": "94b342b4a7f14ad31daa944c6f16812457f004c49c15431d4f42c6d3d9cadd18",
+      "generation": 35,
+      "body_crc32": "e1891cde"
+    },
+    "/LUMIX/UD_B.BIN": {
+      "size": 549,
+      "crc32": "2144df1c",
+      "sha256": "a852fa2edb3f645c02c956ea78797484b973b208c5a066122c8962107f4bc6fe",
+      "generation": 36,
+      "body_crc32": "24fbdd53"
+    }
+  },
+  "translated": [
+    "0x11cf83db0",
+    "0x11cf34a30",
+    "0x11cf346a0",
+    "0x11cf33ae0",
+    "0x11cf33620",
+    "0x11cf325d0",
+    "0x11cf32880",
+    "0x11cf32a40",
+    "0x11cf32750"
+  ],
+  "after": [
+    {
+      "fs": "fat32",
+      "size": 4294967296,
+      "lba": 8192,
+      "cluster": 32768,
+      "label": "LUMIX",
+      "bpb_label": "LUMIX",
+      "root": [
+        "DCIM/",
+        "LUMIX/",
+        "PRIVATE/"
+      ],
+      "native": [
+        "PRIVATE/PANA_GRP/",
+        "PRIVATE/PANA_GRP/PAVC/",
+        "PRIVATE/PANA_GRP/PAVC/LUMIX/",
+        "PRIVATE/PANA_GRP/PAVC/LUMIX/CONTENTS.B00",
+        "PRIVATE/PANA_GRP/PAVC/LUMIX/CONTENTS.D00",
+        "PRIVATE/PANA_GRP/PAVC/LUMIX/GROUPINF.B00",
+        "PRIVATE/PANA_GRP/PAVC/LUMIX/GROUPINF.D00"
+      ]
+    },
+    {
+      "fs": "exfat",
+      "size": 68719476736,
+      "lba": 32768,
+      "cluster": 131072,
+      "label": "LUMIX",
+      "upcase": 5836,
+      "root": [
+        "DCIM/",
+        "PRIVATE/"
+      ],
+      "native": [
+        "PRIVATE/PANA_GRP/",
+        "PRIVATE/PANA_GRP/PAVC/",
+        "PRIVATE/PANA_GRP/PAVC/LUMIX/",
+        "PRIVATE/PANA_GRP/PAVC/LUMIX/CONTENTS.B00",
+        "PRIVATE/PANA_GRP/PAVC/LUMIX/CONTENTS.D00",
+        "PRIVATE/PANA_GRP/PAVC/LUMIX/GROUPINF.B00",
+        "PRIVATE/PANA_GRP/PAVC/LUMIX/GROUPINF.D00"
+      ]
+    }
+  ]
+}

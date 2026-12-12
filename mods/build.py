@@ -170,7 +170,7 @@ def main(argv=None) -> int:
     modules.add_argument("--osd-plugins", type=Path, metavar="DIR",
                     help="Build the matching LUMEN, ISPCLEAN, FLSHFST and SHUTTER menu modules")
     modules.add_argument("--all-plugins", type=Path, metavar="DIR",
-                         help="Build LUMEN, all seven relocatable plugins and LIST.TXT using the local assets")
+                         help="Build LUMEN, all eight relocatable plugins and LIST.TXT using the local assets")
     args = ap.parse_args(argv)
 
     if args.list:
@@ -199,8 +199,10 @@ def main(argv=None) -> int:
                   directory / "LITE60.LMD", TARGET_FW, None, reloc=True)
             build_cinea2_lmd(directory / "CINEA2.LMD", args.dec_v37, args.dec_s1m2e)
             build_logc3_lmd(directory / "LOGC3.LMD", args.dec_v37, args.dec_s1m2e)
+            build(ROOT / "mods/plugins/dual_format/dual_format.c", "DUALFMT", None,
+                  directory / "DUALFMT.LMD", TARGET_FW, None, reloc=True)
             # The style service must load before any style providers.
-            order = ("PS_MGR", "LITE60", "CINEA2", "LOGC3", "SHUTTER", "FLSHFST", "ISPCLEAN")
+            order = ("PS_MGR", "LITE60", "CINEA2", "LOGC3", "SHUTTER", "FLSHFST", "ISPCLEAN", "DUALFMT")
             (directory / "LIST.TXT").write_text("".join(f"{name}.LMD\n" for name in order), encoding="ascii")
         if args.out is None and not args.shutter_lmd:
             return 0

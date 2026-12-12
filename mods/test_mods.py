@@ -99,7 +99,7 @@ class FullStaticRegressionTests(unittest.TestCase):
             names = (out / "LIST.TXT").read_text(encoding="ascii").splitlines()
             self.assertEqual(names[0], "PS_MGR.LMD")
             self.assertCountEqual(names, ["PS_MGR.LMD", "LITE60.LMD", "CINEA2.LMD", "LOGC3.LMD",
-                                          "SHUTTER.LMD", "FLSHFST.LMD", "ISPCLEAN.LMD"])
+                                          "SHUTTER.LMD", "FLSHFST.LMD", "ISPCLEAN.LMD", "DUALFMT.LMD"])
             self.assertIn("ABI=1 fw=0x0374 slot=4", info(out / "LUMEN.LMD"))
             for name in names:
                 self.assertIn("ABI=2 fw=0x0374 reloc=1 load_va=dynamic", info(out / name))

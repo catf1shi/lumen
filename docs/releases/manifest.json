@@ -2558,6 +2558,251 @@
           }
         }
       ]
+    },
+    {
+      "tag": "v0.2.0-dual-format-rc1",
+      "title": "S5M2 双卡安全格式化 · SD 插件与 Core",
+      "status": "qemu_verified",
+      "category": "plugins",
+      "commit": "90443b5e7f08b87748a1c4bb7d7ddbf6aac834fb",
+      "base_nand_tag": "v0.2.0-lumen-menu-rc3",
+      "summary": "Lumen 扩展中的双卡格式化。仅保留卡 1 的 LUMIX，清空两张卡。仅供 QEMU 验证。",
+      "extra_notes": "已在 S5M2 V3.7 QEMU 验证双 4 GiB FAT32、双 64 GiB exFAT 和双向混插，未上真机。**确认清空两张卡，仅保留卡 1 的 LUMIX。** 必须另有双卡完整备份。卡 2 不得已有同名目录。只支持 DFS 可见的规范大写 8.3 名称，最多 95 项/层、256 项/树，路径上限 127 字节。长文件名不受支持，未验证隐藏条目、热拔卡或断电。此次补充验证未改动 SD 包内容。\n配套 LUMEN.LMD + 八个插件和默认清单。保留用户原有启停选项和 KV，写卡后逐文件回读及校验 CRC32。完整矩阵使用 v0.2.0-lumen-menu-rc3 的已有 L1，另在 v0.2.0 底包上复测双 exFAT 和恢复卡冷启动。不含 NAND 更新。详见 docs/02-plugin-arch/152-S5M2双卡安全格式化与DFS任务验证.md。\n",
+      "stage_dir": "work/releases/v0.2.0-dual-format-rc1",
+      "staged_at": "2026-12-12T17:46:51Z",
+      "release_url": null,
+      "published_at": null,
+      "assets": [
+        {
+          "name": "CINEA2.LMD",
+          "source_path": "work/dual-pr/modules/CINEA2.LMD",
+          "size": 66544,
+          "crc32": "839601c2",
+          "sha256": "b68c39079366fd281dc6972154d49d532ed71f468ed8586b3cda4e0efc2bc1b6",
+          "meta": {
+            "kind": "lmod",
+            "size": 66544,
+            "crc32": "839601c2",
+            "sha256": "b68c39079366fd281dc6972154d49d532ed71f468ed8586b3cda4e0efc2bc1b6",
+            "mod_name": "CINEA2",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 66424,
+            "bss_size": 12,
+            "hdr_crc32": "696ead57"
+          }
+        },
+        {
+          "name": "DUALFMT.LMD",
+          "source_path": "work/dual-pr/modules/DUALFMT.LMD",
+          "size": 8400,
+          "crc32": "57081347",
+          "sha256": "ec154e36af19613d61b72065b3d2b72a473e78efc30220cac7e1043d0fc44339",
+          "meta": {
+            "kind": "lmod",
+            "size": 8400,
+            "crc32": "57081347",
+            "sha256": "ec154e36af19613d61b72065b3d2b72a473e78efc30220cac7e1043d0fc44339",
+            "mod_name": "DUALFMT",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 8144,
+            "bss_size": 208272,
+            "hdr_crc32": "7277e312"
+          }
+        },
+        {
+          "name": "FLSHFST.LMD",
+          "source_path": "work/dual-pr/modules/FLSHFST.LMD",
+          "size": 14600,
+          "crc32": "a9e3e40a",
+          "sha256": "1edfc9504d2739c097fd76ba570c8a9eacd47befbc58e11a6ceb7b5dd5d3727a",
+          "meta": {
+            "kind": "lmod",
+            "size": 14600,
+            "crc32": "a9e3e40a",
+            "sha256": "1edfc9504d2739c097fd76ba570c8a9eacd47befbc58e11a6ceb7b5dd5d3727a",
+            "mod_name": "FLSHFST",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x360",
+            "code_size": 14064,
+            "bss_size": 408,
+            "hdr_crc32": "63458d1a"
+          }
+        },
+        {
+          "name": "ISPCLEAN.LMD",
+          "source_path": "work/dual-pr/modules/ISPCLEAN.LMD",
+          "size": 13656,
+          "crc32": "d7a59c7f",
+          "sha256": "024b118676d2849dc4d62d2721d40f09cb6a16954e6f2026109c28d03a8ada0d",
+          "meta": {
+            "kind": "lmod",
+            "size": 13656,
+            "crc32": "d7a59c7f",
+            "sha256": "024b118676d2849dc4d62d2721d40f09cb6a16954e6f2026109c28d03a8ada0d",
+            "mod_name": "ISPCLEAN",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 13056,
+            "bss_size": 220,
+            "hdr_crc32": "1f4c6be4"
+          }
+        },
+        {
+          "name": "LITE60.LMD",
+          "source_path": "work/dual-pr/modules/LITE60.LMD",
+          "size": 7536,
+          "crc32": "952d1fa4",
+          "sha256": "26c3b73752f5c6b712c5155a6469b831365be81b3cef4f372b06923f069a315b",
+          "meta": {
+            "kind": "lmod",
+            "size": 7536,
+            "crc32": "952d1fa4",
+            "sha256": "26c3b73752f5c6b712c5155a6469b831365be81b3cef4f372b06923f069a315b",
+            "mod_name": "LITE60",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 7472,
+            "bss_size": 10534,
+            "hdr_crc32": "a98b5713"
+          }
+        },
+        {
+          "name": "LOGC3.LMD",
+          "source_path": "work/dual-pr/modules/LOGC3.LMD",
+          "size": 65300,
+          "crc32": "270ba11b",
+          "sha256": "3c1bf58bd9a1a9411d2813768d30126089a26add0c32d746d216f33c5202f12d",
+          "meta": {
+            "kind": "lmod",
+            "size": 65300,
+            "crc32": "270ba11b",
+            "sha256": "3c1bf58bd9a1a9411d2813768d30126089a26add0c32d746d216f33c5202f12d",
+            "mod_name": "LOGC3",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 65200,
+            "bss_size": 12,
+            "hdr_crc32": "0c5ced31"
+          }
+        },
+        {
+          "name": "LUMEN.LMD",
+          "source_path": "work/dual-pr/modules/LUMEN.LMD",
+          "size": 91528,
+          "crc32": "4c2ced29",
+          "sha256": "db92f2032cb344e409fe593b6e5ec5b3e60e373198df34967cd97eccbc09be88",
+          "meta": {
+            "kind": "lmod",
+            "size": 91528,
+            "crc32": "4c2ced29",
+            "sha256": "db92f2032cb344e409fe593b6e5ec5b3e60e373198df34967cd97eccbc09be88",
+            "mod_name": "LUMEN",
+            "abi_ver": 1,
+            "flags": "0x01",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x102a00000",
+            "entry_off": "0x11e0",
+            "code_size": 91464,
+            "bss_size": 4792,
+            "hdr_crc32": "492daf71"
+          }
+        },
+        {
+          "name": "PS_MGR.LMD",
+          "source_path": "work/dual-pr/modules/PS_MGR.LMD",
+          "size": 26476,
+          "crc32": "5dc7f4ea",
+          "sha256": "787d0842e2faf6c76ef08bfdd8480646d4151f4ea0c159e1a514aead5318b4ae",
+          "meta": {
+            "kind": "lmod",
+            "size": 26476,
+            "crc32": "5dc7f4ea",
+            "sha256": "787d0842e2faf6c76ef08bfdd8480646d4151f4ea0c159e1a514aead5318b4ae",
+            "mod_name": "PS_MGR",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 26280,
+            "bss_size": 87888,
+            "hdr_crc32": "35d82632"
+          }
+        },
+        {
+          "name": "SHUTTER.LMD",
+          "source_path": "work/dual-pr/modules/SHUTTER.LMD",
+          "size": 6520,
+          "crc32": "f9ede066",
+          "sha256": "232303be39d95c86f84ab5ba51a507322d698412d8b379ca748f0250b212cb3d",
+          "meta": {
+            "kind": "lmod",
+            "size": 6520,
+            "crc32": "f9ede066",
+            "sha256": "232303be39d95c86f84ab5ba51a507322d698412d8b379ca748f0250b212cb3d",
+            "mod_name": "SHUTTER",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 6400,
+            "bss_size": 3648,
+            "hdr_crc32": "6ea93153"
+          }
+        },
+        {
+          "name": "Lumen-DualFormat.zip",
+          "source_path": "bundle:v0.2.0-dual-format-rc1/Lumen-DualFormat.zip",
+          "size": 171665,
+          "crc32": "367a6d6e",
+          "sha256": "e607bc5864e01d16960775f5d7691914b0c8dc2ea20713e5439801f5e1c1cb19",
+          "meta": {
+            "kind": "zip",
+            "entries": [
+              "LUMIX/LUMEN.LMD",
+              "LUMIX/MODS/CINEA2.LMD",
+              "LUMIX/MODS/DUALFMT.LMD",
+              "LUMIX/MODS/FLSHFST.LMD",
+              "LUMIX/MODS/ISPCLEAN.LMD",
+              "LUMIX/MODS/LIST.TXT",
+              "LUMIX/MODS/LITE60.LMD",
+              "LUMIX/MODS/LOGC3.LMD",
+              "LUMIX/MODS/PS_MGR.LMD",
+              "LUMIX/MODS/SHUTTER.LMD"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

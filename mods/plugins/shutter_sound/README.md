@@ -2,6 +2,8 @@
 
 `SHUTTER.LMD` 是现有纯 L1 底座、Core ABI v9 及以上的 SD 插件。原厂播放任务请求电子快门音时，插件返回卡上素材的 PCM。自动对焦提示、菜单声、机身静音和音量设置仍由原厂处理。在 [Core ABI v11](../../../docs/02-plugin-arch/150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v11.md) 上通过 `osd_mount()` 挂载到「拍摄」。v9/v10 Core 继续使用页面注册接口。实机扬声器听感待验。
 
+**依赖与验证等级**　可单独启用 SHUTTER，无需启用 ISP 或闪光提速。[发布台账](../../../docs/RELEASES.md)中包含此模块的 `v0.2.0` 已通过真机验收。配套新 Core 和 DUALFMT 的组合仅通过 QEMU，核对了菜单、音频缓冲和选择恢复。下方保留旧版测试记录。与 [DUALFMT](../dual_format/README.md) 同用时，请在格式化前独立备份音频并检查所有文件符合其大写 8.3 限制。
+
 ## 准备音频
 
 | 项目 | SD 文件要求 |
@@ -25,7 +27,7 @@ python3 mods/plugins/shutter_sound/convert_shutter_sound.py click.wav CLICK.RAW
 
 ## 安装和撤回
 
-1. 在已有纯 L1 底座的卡上更新 `/LUMIX/LUMEN.LMD`。旧版底座从 `/LUMIX/S5M2DK.LMD` 加载 Core，使用该路径的卡须将同一份新 Core 复制到该文件名。将配套的 `SHUTTER.LMD`、`ISPCLEAN.LMD`、`FLSHFST.LMD` 放入 `/LUMIX/MODS/`。在原有 `LIST.TXT` 中为需要启用的插件各留一行。写卡后逐文件比对本地产物的字节与 CRC32。
+1. 在已有纯 L1 底座的卡上更新 `/LUMIX/LUMEN.LMD`。旧版底座从 `/LUMIX/S5M2DK.LMD` 加载 Core，使用该路径的卡须将同一份新 Core 复制到该文件名。将 `SHUTTER.LMD` 和需要的其他插件放入 `/LUMIX/MODS/`。在原有 `LIST.TXT` 中为需要启用的插件各留一行。写卡后逐文件比对本地产物的字节与 CRC32。
 2. 首次带卡启动会在加载插件的卡槽创建 `/LUMIX/SHUTTER/`。将不同名字的音频放入该目录，再带卡启动。支持 FAT 8.3 可显示的 ASCII 短文件名，例如 `CLICK.RAW`、`SOFT.raw`。每次加载最多采集 64 个匹配短名，随后逐文件读取并校验。菜单按目录枚举顺序列出通过校验的文件。
 3. 在 Lumen OSD 中进入 **拍摄 → 自定义快门声**（英文为 **Shoot → Shutter sound**，旧 Core v9 仍从 Shutter 进入）。按 SET 打开列表，上下键或转盘移动光标，SET 确认，返回键取消。右侧勾号表示当前已生效的选择。选中素材后下一次电子快门播放即采用新音色。
 4. **Stock / 原厂默认**始终可选。首次使用且没有选择记录时，有效的旧文件 `/LUMIX/SHUTTER.RAW` 会作为 Legacy 项继续生效。也可以将旧文件移入新目录，自行命名并在机内选中。显式选择 Stock 后，旧文件仍在卡上也会保持 Stock。
@@ -68,7 +70,9 @@ python3 mods/verify_qemu.py coldboot --nand "$BASE_NAND" --card "$TEST_CARD" \
 
 `--shutter-raw` 逐字节比对两种采样率的实际缓冲，并在暖关机后检查零填充和原始指令。另有仅用于 QEMU 的 [取数测试插件](../../sd_loader/tests/test_shutter_query.c)。把同一源码分别用 `build_lmod.py build --reloc` 构建为 `SHTQUERY`、`SHTCHECK`，在测试清单中将两者排在 `SHUTTER` 的前后；正常测试供给 4,096 帧测试音，预期日志为 `shutter query 56/56`。回退测试另放内容为四字节 `STOK` 的 `/LUMIX/STOCK.QA`，并缺省素材或提供无效素材，预期为 `shutter stock 56/56`。测试插件不随用户插件归档。
 
-### 文件页回归
+### 文件页回归（历史测试）
+
+下例使用当时的七模块清单。当前八模块清单的完整复测命令见 [152](../../../docs/02-plugin-arch/152-S5M2双卡安全格式化与DFS任务验证.md#本地复验)。
 
 使用一张全功能测试卡，首次启动前确认 `/LUMIX/SHUTTER` 尚不存在。加载 SHUTTER 后，离线枚举卡镜像确认该目录已创建。在其中依次放入两份不同的有效素材 `FIRST.RAW`、`SECOND.RAW` 与含头、非整帧、超限文件。从 Stock 和空 KV 开始，运行：
 

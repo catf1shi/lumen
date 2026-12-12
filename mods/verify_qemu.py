@@ -24,6 +24,7 @@ from importlib.machinery import SourceFileLoader
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+DUAL_SCENARIOS = ("dual-format", "dual-format-existing", "dual-format-longname")
 # Appended v9 fields option_open and option_cursor (layout checked by the C host test).
 OSD_OPTION_STATE_PA = 0x402C00000 + 67288
 
@@ -498,6 +499,31 @@ class LumenProbe:
         self.cam, self.menu, self.out = cam, menu, out
         self.rows = {0: 4, 1: 3, 2: 2, 3: 4, self.BASIC: 5, self.ADVANCED: 5,
                      self.FLASH: 5, self.MODULES: 6}
+        # The full SD fixture appends DUALFMT after the original seven.
+        # Keep the archived ABI v11 fixture usable as well.
+        eighth = self.cam.words(0x402A40000 + 0x130 + 7*48, 3)
+        if b"".join(x.to_bytes(4, "little") for x in eighth) == b"DUALFMT.LMD\0":
+            self.rows[3] += 1
+            self.rows[self.MODULES] += 1
+
+    @staticmethod
+    def wait_loaded(cam, loaded, disabled=0):
+        # A second mount can re-enter L2 after Live View is already visible.
+        # Require a quiet loader and the full ledger before sending Q.
+        deadline = time.monotonic() + 60
+        stable = 0
+        while time.monotonic() < deadline:
+            loader = cam.words(0x402900000, 9)
+            counts = cam.words(0x402a4000c, 3)
+            if (loader[0] == 0x5453444c and loader[2:4] == [1, 0] and
+                    loader[6] == 0 and counts == [loaded + disabled, loaded, 0]):
+                stable += 1
+                if stable == 6:
+                    return
+            else:
+                stable = 0
+            time.sleep(0.5)
+        raise AssertionError(('Core failed to settle', loader, counts))
 
     def state(self):
         pane, tab, row = self.cam.words(self.UI + 32, 3)
@@ -821,7 +847,10 @@ class LumenProbe:
         self.tab(2)
         self.shot("hud-after-flash-reset")
         self.tab(3)
-        self.press("up", "ret", "right", "ret")
+        # Reset is Core row 3 even when plugins add more subpages after it.
+        self.press("down", "down", "down")
+        self.expect(3, 0, 3, 1, 0)
+        self.press("ret", "right", "ret")
         assert self.state()[8:] == (1, 1)
         self.assert_word(self.LIMIT, 0x1A801294)
         self.shot("reset-all")
@@ -830,7 +859,12 @@ class LumenProbe:
         self.tab(2)
         self.shot("display-after-reset")
         self.tab(3)
-        self.press("down", "ret", "down", "down", "down", "down", "ret")
+        self.expect(3, 0, 3, 1, 0)
+        self.press("up", "up", "up")
+        self.expect(3, 0, 0, 1, 0)
+        self.press("ret")
+        self.expect(3, self.MODULES, 0, 1, 0)
+        self.press("down", "down", "down", "down", "ret")
         self.expect(3, self.MODULES, 4)
         self.shot("pending")
         self.press("d", "right")
@@ -874,15 +908,15 @@ class LumenProbe:
         self.press("tab")
 
     def category_plugin(self):
-        """Seven production plugins plus the standalone CATTEST.LMD fixture."""
+        """Production plugins plus the standalone CATTEST.LMD fixture."""
         # A cold start may still be leaving the native menu when Q is sent.
         # The default tab/row also reads (0, 0) while Lumen is closed.
         if self.cam.words(self.UI + 16, 1) == [0]:
             self.press("tab")
         self.assert_word(self.UI + 16, 1)
-        # Sorted mounts per tab: 2 test groups followed by 4/3/1/0 production
+        # Sorted mounts per tab: 2 test groups followed by the production
         # groups. Extensions keeps the four Core actions above the test rows.
-        self.rows = {0: 7, 1: 6, 2: 5, 3: 7}
+        self.rows = {0: 7, 1: 6, 2: 5, 3: self.rows[3] + 3}
         entry = self.MOUNT + 1
         for tab, production in enumerate((4, 3, 1, 0)):
             self.rows[entry] = 8
@@ -981,11 +1015,20 @@ def cmd_coldboot(args) -> int:
     nand = out / "nand-cold.raw"
     shutil.copyfile(args.nand, nand)
     card_args = ["--sd-image", str(args.card)] if args.card is not None else ["--no-card"]
+    dual = None
+    if args.lumen_scenario in DUAL_SCENARIOS:
+        sys.path.insert(0, str(ROOT))
+        from mods.plugins.dual_format.verify import DualCards
+        dual = DualCards(args.card, out, emu_dir, scenario=args.lumen_scenario,
+                         media=args.dual_media or "fat32-fat32")
+        card_args = ["--sd-image", str(dual.a), "--sd-image2", str(dual.b)]
     wb_args = ["--nand-writeback"] if args.nand_writeback else []
     qmp_host, qmp_guest = socket.socketpair()
     inherited = [qmp_guest]
     qemu_extra = ["-monitor", "none", "-chardev", f"socket,id=verifyqmp,fd={qmp_guest.fileno()}",
                   "-mon", "chardev=verifyqmp,mode=control"]
+    if dual:
+        qemu_extra.extend(dual.trace_args())
     if args.test_poweroff:
         gdb_host, gdb_guest = socket.socketpair()
         inherited.append(gdb_guest)
@@ -1133,6 +1176,11 @@ def cmd_coldboot(args) -> int:
                     if args.lmod_only:
                         _shot(cam, out, "00-lmod-boot-screen")
                     elif args.preview_tabs or args.lumen_scenario:
+                        if dual:
+                            LumenProbe.wait_loaded(cam, 8)
+                        elif args.core_expect_loaded and not args.core_expect_failed:
+                            LumenProbe.wait_loaded(cam, args.core_expect_loaded,
+                                                   int(args.lumen_scenario == "missing-flash"))
                         # Bring up the actual language-specific FDL font via the
                         # OEM menu. This card must have a saved Lumen Q binding.
                         if args.lumen_zh:
@@ -1146,7 +1194,12 @@ def cmd_coldboot(args) -> int:
                         _shot(cam, out, "01-preview-liveview")
                         _tap_wait(cam, menu, out, "tab", 1.1, 3.5)
                         probe = LumenProbe(cam, menu, out)
-                        if args.lumen_scenario == "reset-disable":
+                        if cam.words(probe.UI + 16, 1) == [0]:
+                            probe.press("tab")
+                        probe.assert_word(probe.UI + 16, 1)
+                        if dual:
+                            dual.exercise(probe)
+                        elif args.lumen_scenario == "reset-disable":
                             probe.reset_disable()
                         elif args.lumen_scenario == "missing-flash":
                             probe.missing_flash()
@@ -2355,11 +2408,13 @@ def cmd_coldboot(args) -> int:
                                 )
                             if r_st == 0:
                                 core_loaded_names.add(r_name)
+                        production = 7 + int("DUALFMT.LMD" in core_loaded_names)
                         if args.lumen_scenario == "missing-flash":
-                            assert (cw[3], cw[4], cw[5]) == (7, 6, 0)
+                            assert cw[3:6] == (production, production - 1, 0)
                             assert [name for name, _, _ in records].count("FLSHFST.LMD") == 1
                         if args.lumen_scenario == "category-plugin":
-                            assert cw[3:6] == (8, 8, 0) and "CATTEST.LMD" in core_loaded_names
+                            assert cw[3:6] == (production + 1, production + 1, 0)
+                            assert "CATTEST.LMD" in core_loaded_names
                         if args.shutter_raw:
                             assert "SHUTTER.LMD" in core_loaded_names
                             check_shutter_pcm(cam, out, args.shutter_raw, False)
@@ -2906,7 +2961,9 @@ def cmd_coldboot(args) -> int:
             _stop_qemu(p, cam)
             if args.test_poweroff:
                 gdb_host.close()
-    if args.ps_order:
+    if dual:
+        dual.verify()
+    if args.ps_order or dual:
         uart = (out / "uart.log").read_text(errors="replace")
         assert uart and not any(word in uart for word in ("Kernel panic", "Oops", "Data Abort", "Synchronous Exception"))
     return 0
@@ -2997,14 +3054,25 @@ def main(argv=None) -> int:
                         help="expected Photo Style ID (0x1D Cinelike A2 or 0x1F ARRI LogC3) for --expect-restored / --test-poweroff")
     p_cold.add_argument("--preview-tabs", action="store_true",
                         help="capture Lumen navigation with a saved Q binding on a test card")
-    p_cold.add_argument("--lumen-scenario", choices=("reset-disable", "missing-flash", "category-plugin"),
-                        help="Exercise reset, dependencies or the CATTEST fixture on a disposable configured SD")
+    p_cold.add_argument("--lumen-scenario", choices=("reset-disable", "missing-flash", "category-plugin",
+                                                    *DUAL_SCENARIOS),
+                        help="Exercise Lumen menu scenarios. dual-format uses two private images under OUT/dual")
+    p_cold.add_argument("--dual-media", choices=("fat32-fat32", "exfat-exfat", "fat32-exfat", "exfat-fat32"),
+                        help="Slot 1 and Slot 2 fixture types (4 GiB FAT32 or 64 GiB exFAT)")
     p_cold.add_argument("--verify-lumen-restore", action="store_true",
                         help="Verify dark theme, Flash Fast, 6K and Burst HUD after the full menu run")
     p_cold.add_argument("--lumen-zh", action="store_true",
                         help="use the original camera menu to change to Simplified Chinese for --preview-tabs")
 
     args = ap.parse_args(argv)
+    if (getattr(args, "lumen_scenario", None) == "dual-format-longname"
+            and not (args.dual_media or "").startswith("exfat-")):
+        ap.error("dual-format-longname requires an exFAT slot 1 via --dual-media")
+    if getattr(args, "dual_media", None) and args.lumen_scenario not in DUAL_SCENARIOS:
+        ap.error("--dual-media requires a dual-format scenario")
+    if getattr(args, "lumen_scenario", None) in DUAL_SCENARIOS and (
+            not args.card or args.lmod_only or args.preview_tabs or args.verify_auto_restore):
+        ap.error("dual-format requires a configured --card and a standalone menu run")
     if getattr(args, "verify_lmod_reentry", False) and not (
             args.card and args.lmod_state_pa and args.heap_meta_pa
             and not args.lmod_allow_uninit and args.lmod_expect_rc == 0):
