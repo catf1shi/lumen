@@ -2803,6 +2803,162 @@
           }
         }
       ]
+    },
+    {
+      "tag": "unverified-lutplus-v37-r2",
+      "title": "S5M2 V3.7 LUT Plus 虚拟列表实验版",
+      "status": "unverified",
+      "category": "plugins",
+      "commit": "d2161a6bc1de3053cf1f8284af4f075992fcf899",
+      "base_nand_tag": null,
+      "summary": "QEMU 验证原厂双层 LUT 选择、列表记忆与关机回退。Real-Time LUT 独立入口、热拔卡和实拍 ISP 尚待验证。仅本地研究，禁止发布。",
+      "extra_notes": "",
+      "stage_dir": "work/releases/unverified-lutplus-v37-r2",
+      "staged_at": "2026-12-13T09:43:54Z",
+      "release_url": null,
+      "published_at": null,
+      "assets": [
+        {
+          "name": "LUTPLUS.LMD",
+          "source_path": "work/lutplus/modules/LUTPLUS.LMD",
+          "size": 11544,
+          "crc32": "a3967b6b",
+          "sha256": "d389ac8093e66a9b4c51f4bef6d009a5503560936939ad496d634f94e8095e1e",
+          "meta": {
+            "kind": "lmod",
+            "size": 11544,
+            "crc32": "a3967b6b",
+            "sha256": "d389ac8093e66a9b4c51f4bef6d009a5503560936939ad496d634f94e8095e1e",
+            "mod_name": "LUTPLUS",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 11448,
+            "bss_size": 26288,
+            "hdr_crc32": "2a5d5817"
+          }
+        }
+      ]
+    },
+    {
+      "tag": "unverified-lutplus-v37-r4",
+      "title": "S5M2 V3.7 LUT Plus 原厂 Fn 与热拔卡实验版",
+      "status": "unverified",
+      "category": "plugins",
+      "commit": "d2161a6bc1de3053cf1f8284af4f075992fcf899",
+      "base_nand_tag": null,
+      "summary": "QEMU 原厂 Fn、跨列表记忆、卡 1 空闲热拔、无卡改选 No LUT 和四类写入口已测。真实 ISP、并发拔卡及物理零擦写未证实，暂不发布。",
+      "extra_notes": "",
+      "stage_dir": "work/releases/unverified-lutplus-v37-r4",
+      "staged_at": "2026-12-13T11:13:41Z",
+      "release_url": null,
+      "published_at": null,
+      "assets": [
+        {
+          "name": "LUTPLUS.LMD",
+          "source_path": "work/lutplus/v4/LUTPLUS.LMD",
+          "size": 12888,
+          "crc32": "e9559840",
+          "sha256": "b86df252fa8ed060f308bb15f089ff3ccb5b940381364cf8494499e35c8150b8",
+          "meta": {
+            "kind": "lmod",
+            "size": 12888,
+            "crc32": "e9559840",
+            "sha256": "b86df252fa8ed060f308bb15f089ff3ccb5b940381364cf8494499e35c8150b8",
+            "mod_name": "LUTPLUS",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 12792,
+            "bss_size": 26328,
+            "hdr_crc32": "6c50860f"
+          }
+        }
+      ]
+    },
+    {
+      "tag": "unverified-lutplus-v37-r5",
+      "title": "S5M2 V3.7 LUT Plus 原始 CUBE 实验版",
+      "status": "unverified",
+      "category": "plugins",
+      "commit": "d2161a6bc1de3053cf1f8284af4f075992fcf899",
+      "base_nand_tag": null,
+      "summary": "Lumen 拍摄菜单直接读取 LIST1 至 LIST8 的 CUBE。QEMU 已验证两组切换、Fn、冷启和卡 1 空闲拔卡。真实 ISP 和并发拔卡未验证，限本地研究。",
+      "extra_notes": "",
+      "stage_dir": "work/releases/unverified-lutplus-v37-r5",
+      "staged_at": "2026-12-13T12:49:34Z",
+      "release_url": null,
+      "published_at": null,
+      "assets": [
+        {
+          "name": "LUTPLUS.LMD",
+          "source_path": "work/lutplus/v5/LUTPLUS.LMD",
+          "size": 18760,
+          "crc32": "13fa7478",
+          "sha256": "3a94114554b79060245e4b14f6b404296446789596de987a8ec623bb9ef8665c",
+          "meta": {
+            "kind": "lmod",
+            "size": 18760,
+            "crc32": "13fa7478",
+            "sha256": "3a94114554b79060245e4b14f6b404296446789596de987a8ec623bb9ef8665c",
+            "mod_name": "LUTPLUS",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 18664,
+            "bss_size": 26504,
+            "hdr_crc32": "394e82fb"
+          }
+        }
+      ]
+    },
+    {
+      "tag": "unverified-lutplus-v37-r5-names",
+      "title": "S5M2 V3.7 LUT Plus r5 槽位名称浏览",
+      "status": "unverified",
+      "category": "plugins",
+      "commit": "d2161a6bc1de3053cf1f8284af4f075992fcf899",
+      "base_nand_tag": null,
+      "summary": "拍摄菜单直接浏览 Set 1–39 的当前 LUT 标题和空槽。仅做菜单专项验证，未上真机。",
+      "extra_notes": "",
+      "stage_dir": "work/releases/unverified-lutplus-v37-r5-names",
+      "staged_at": "2026-12-13T13:03:37Z",
+      "release_url": null,
+      "published_at": null,
+      "assets": [
+        {
+          "name": "LUTPLUS.LMD",
+          "source_path": "work/lutplus/v5/LUTPLUS.LMD",
+          "size": 19256,
+          "crc32": "ac7deed1",
+          "sha256": "0254469bed9a4b74815583c4c72d958b167b64bb98c6902afa32af3cf36dfe3b",
+          "meta": {
+            "kind": "lmod",
+            "size": 19256,
+            "crc32": "ac7deed1",
+            "sha256": "0254469bed9a4b74815583c4c72d958b167b64bb98c6902afa32af3cf36dfe3b",
+            "mod_name": "LUTPLUS",
+            "abi_ver": 2,
+            "flags": "0x05",
+            "target_fw": "0x0374",
+            "min_api_ver": 1,
+            "load_va": "0x0",
+            "entry_off": "0x0",
+            "code_size": 19160,
+            "bss_size": 29546,
+            "hdr_crc32": "7ed067b7"
+          }
+        }
+      ]
     }
   ]
 }

@@ -17,6 +17,7 @@ mods/
 ├── plugins/             # 现行 L3 SD 卡热加载功能插件
 │   ├── arri_logc3/      #   LOGC3.LMD（ARRI LogC3 色彩管线）
 │   ├── cinelike_a2/     #   CINEA2.LMD（CineLike A2 色彩管线）
+│   ├── lut_plus/        #   LUTPLUS.LMD（实验性 RAM 虚拟列表）
 │   ├── dual_format/     #   DUALFMT.LMD（双卡格式化与 LUMIX 备份还原）
 │   ├── flash_fast/      #   FLSHFST.LMD（闪光灯连拍提速、取景升频与连拍帧率显示）
 │   ├── shutter_sound/   #   SHUTTER.LMD（电子快门声、无头 PCM 转换与测试）
@@ -25,7 +26,7 @@ mods/
 └── _template/           # 新增 L1 功能脚手架
 ```
 
-[Lumen 四分类机内菜单](../docs/02-plugin-arch/150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v11.md) 使用原厂 Fn 或我的菜单入口。画质、拍摄、显示、扩展固定在左侧。新 Core 和菜单插件只需更新 SD 卡。用 `python3 mods/build.py --features all --all-plugins DIR` 构建 LUMEN、八个可重定位插件和 LIST.TXT，使用本地 V3.7 与 S1M2E 素材。请在独立的构建目录生成文件，保留已有卡上的启停选择。
+[Lumen 四分类机内菜单](../docs/02-plugin-arch/150-S5M2-Lumen四分类机内菜单与双主题及Core-ABI-v11.md) 使用原厂 Fn 或我的菜单入口。画质、拍摄、显示、扩展固定在左侧。新 Core 和菜单插件只需更新 SD 卡。用 `python3 mods/build.py --features all --all-plugins DIR` 构建 LUMEN、九个可重定位插件和 LIST.TXT，使用本地 V3.7 与 S1M2E 素材。请在独立的构建目录生成文件，保留已有卡上的启停选择。
 
 新增菜单插件只需引用 [core_api.h](sd_loader/core_api.h)，在 `mod_main` 调用 `osd_register_page()`，按 `api_ver >= 11` 判断后调用一次 `osd_mount()` 提交全部行组和子页。只注册页面时由「扩展」收纳。可独立编译的[示例插件](sd_loader/tests/test_category_plugin.c)同时挂到四个分类，验证场景为 `--lumen-scenario category-plugin`。它仅用于测试，不进入默认清单。
 
@@ -35,7 +36,7 @@ mods/
 
 ## 插件索引
 
-全套 SD 清单包含下列七个功能插件和一个受保护的[照片格调服务 PS_MGR](photo_style_mgr/ps_mgr_plugin.c)。[构建器](build.py)将 PS_MGR 放在所有格调插件之前。按下表顺序加载其余模块。
+全套 SD 清单包含下列八个功能插件和一个受保护的[照片格调服务 PS_MGR](photo_style_mgr/ps_mgr_plugin.c)。[构建器](build.py)将 PS_MGR 放在所有格调插件之前。按下表顺序加载其余模块。
 
 | 插件说明 | 机内入口 | 依赖或限制 |
 |---|---|---|
@@ -46,6 +47,7 @@ mods/
 | [FLSHFST.LMD](plugins/flash_fast/README.md) | Lumen → 拍摄 → 闪光提速，显示 → 连拍帧率显示 | 提速要求匹配的手动闪光设备 |
 | [ISPCLEAN.LMD](plugins/isp_clean/README.md) | Lumen → 画质，拍摄 → 解除 6K 录制时限 | 两组配置独立 |
 | [DUALFMT.LMD](plugins/dual_format/README.md) | Lumen → 扩展 → 双卡安全格式化 | 仅 QEMU 验证，会清空两张卡 |
+| [LUTPLUS.LMD](plugins/lut_plus/README.md) | Lumen → 拍摄 → LUT 扩展 | V3.7 实验版，直接读取 LIST1–8 原始 .cube，尚未通过真机验收 |
 
 已有适配的 L1 时，卡上的 Core 放在 `/LUMIX/LUMEN.LMD`，插件及 `LIST.TXT` 放在 `/LUMIX/MODS/`。在「Lumen → 扩展 → SD 插件管理」更改启停后正常关机再开机。更新前备份清单和 `UD_A.BIN`、`UD_B.BIN`，保留已有选择，逐文件比对写入内容与 CRC32。
 

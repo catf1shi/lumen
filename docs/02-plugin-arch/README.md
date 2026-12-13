@@ -4,6 +4,8 @@
 
 包含 RTOS 微加载器 `sd_loader`、SMU 托管堆、LMOD v2 重定位、动态 Hook 引擎、Core ABI v11 四分类挂载、独立子页、双主题、原生 Fn 与 PS_MGR 实证。
 
+[LUTPLUS 原始 .cube、虚拟列表、原厂界面与独立记忆实验](../../mods/plugins/lut_plus/README.md)
+
 ## 文档列表
 
 - [134-RTOS微加载器-SD卡LMOD热加载方案设计.md](134-RTOS微加载器-SD卡LMOD热加载方案设计.md) — 134 · RTOS 持久微加载器：SD 卡 `.LMOD` 热加载方案设计（方案 A）

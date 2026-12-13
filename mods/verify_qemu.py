@@ -506,6 +506,12 @@ class LumenProbe:
             self.rows[3] += 1
             self.rows[self.MODULES] += 1
 
+        ninth = self.cam.words(0x402A40000 + 0x130 + 8*48, 3)
+        if struct.pack("<3I", *ninth) == b"LUTPLUS.LMD\0":
+            self.rows[1] += 1
+            self.rows[self.MODULES] += 1
+            self.rows[self.MOUNT + 6] = 42
+
     @staticmethod
     def wait_loaded(cam, loaded, disabled=0):
         # A second mount can re-enter L2 after Live View is already visible.
@@ -546,6 +552,8 @@ class LumenProbe:
                 else:
                     n = self.rows[page or tab]
                     field, target = 2, (row + step) % n
+                    if page == self.MOUNT + 6 and n == 42 and target == 1:
+                        target += step  # LUT Plus status is read-only
             for attempt in range(4):
                 # MENU/SET has a separate scan cycle from the ADC d-pad.
                 # Hold it through several polls. Core only accepts its press edge.
@@ -719,13 +727,16 @@ class LumenProbe:
             self.expect(1, 0, 1, 1, 0, 2)
             check_shutter_pcm(self.cam, self.out, args.shutter_raw, False)
             self.press("down")
+        limit_row = self.rows[1] - 1
+        if args.shutter_menu and limit_row == 3:
+            self.press("down")
         if not args.shutter_menu:
             # A partial card may omit any of the rows before the limit.
             for _ in range(4):
-                if self.state()[2] == 2:
+                if self.state()[2] == limit_row:
                     break
                 _short_tap_wait(self.cam, self.out, "down", 0.04, 0.75, 2.5)
-        self.expect(1, 0, 2)
+        self.expect(1, 0, limit_row)
         self.set_switch("right", self.LIMIT, 0xD503201F)
         self.shot("17g-shoot-selected")
         self.tab(2)
@@ -1175,9 +1186,20 @@ def cmd_coldboot(args) -> int:
 
                     if args.lmod_only:
                         _shot(cam, out, "00-lmod-boot-screen")
+                        if args.check_lut_boot:
+                            sys.path.insert(0, str(ROOT))
+                            from mods.plugins.lut_plus.verify import check_boot
+                            if args.card:
+                                LumenProbe.wait_loaded(cam, args.core_expect_loaded)
+                            if args.check_lut_boot in ("fn", "recall", "guard", "eject"):
+                                from mods.plugins.lut_plus.verify import check_native
+                                check_native(cam, out, args.check_lut_boot, _short_tap_wait, _shot_nonblank)
+                            else:
+                                check_boot(cam, args.check_lut_boot)
+                            _shot_nonblank(cam, out, "lut-boot-"+args.check_lut_boot)
                     elif args.preview_tabs or args.lumen_scenario:
                         if dual:
-                            LumenProbe.wait_loaded(cam, 8)
+                            LumenProbe.wait_loaded(cam, 8 + int("/LUMIX/MODS/LUTPLUS.LMD" in dual.original))
                         elif args.core_expect_loaded and not args.core_expect_failed:
                             LumenProbe.wait_loaded(cam, args.core_expect_loaded,
                                                    int(args.lumen_scenario == "missing-flash"))
@@ -1199,6 +1221,16 @@ def cmd_coldboot(args) -> int:
                         probe.assert_word(probe.UI + 16, 1)
                         if dual:
                             dual.exercise(probe)
+                        elif args.lumen_scenario in ("lut-swap", "lut-names"):
+                            sys.path.insert(0, str(ROOT))
+                            from mods.plugins.lut_plus.verify import exercise
+                            exercise(probe, _short_tap_wait, _shot_nonblank,
+                                     swap_only=args.lumen_scenario=="lut-swap",
+                                     names_only=args.lumen_scenario=="lut-names")
+                        elif args.lumen_scenario == "lut-bank":
+                            sys.path.insert(0, str(ROOT))
+                            from mods.plugins.lut_plus.verify import exercise, check_shutdown
+                            lut_before = exercise(probe, _short_tap_wait, _shot_nonblank)
                         elif args.lumen_scenario == "reset-disable":
                             probe.reset_disable()
                         elif args.lumen_scenario == "missing-flash":
@@ -2408,7 +2440,7 @@ def cmd_coldboot(args) -> int:
                                 )
                             if r_st == 0:
                                 core_loaded_names.add(r_name)
-                        production = 7 + int("DUALFMT.LMD" in core_loaded_names)
+                        production = 7 + sum(n in core_loaded_names for n in ("DUALFMT.LMD", "LUTPLUS.LMD"))
                         if args.lumen_scenario == "missing-flash":
                             assert cw[3:6] == (production, production - 1, 0)
                             assert [name for name, _, _ in records].count("FLSHFST.LMD") == 1
@@ -2590,7 +2622,7 @@ def cmd_coldboot(args) -> int:
                             LumenProbe(cam, menu, out).check_mount_tables(cat_owner)
 
                         # Switch back to 4K 60p (0x01F9) before shutdown if not already active
-                        if not args.lmod_only:
+                        if not args.lmod_only and args.lumen_scenario != "lut-bank":
                             cam.command("pmemsave", val=0x416092C7C, size=2, filename=str(out / "_pre_qid_chk.bin"))
                             cur_qid = _struct.unpack("<H", (out / "_pre_qid_chk.bin").read_bytes())[0]
                             if (cur_qid & 0x7FFF) != 0x01F9:
@@ -2620,7 +2652,7 @@ def cmd_coldboot(args) -> int:
                         assert any(tramp_bin.read_bytes()), "poweroff trampoline is unexpectedly zero"
                         assert pre_flush_hook != 0xF81F0FFE, f"pre-flush hook not armed: {pre_flush_hook:#x}"
                         assert any(pretramp_bin.read_bytes()), "pre-flush trampoline is unexpectedly zero"
-                        if not args.lmod_only:
+                        if not args.lmod_only and args.lumen_scenario != "lut-bank":
                             cam.command("pmemsave", val=0x40F820268, size=2, filename=str(out / "_eep_qid_pre.bin"))
                             cam.command("pmemsave", val=0x416092C7C, size=2, filename=str(out / "_live_qid_pre.bin"))
                             cam.command("pmemsave", val=0x41608D9F7, size=1, filename=str(out / "_live_style_pre.bin"))
@@ -2671,7 +2703,11 @@ def cmd_coldboot(args) -> int:
                         dl_off = time.monotonic() + 60.0
                         shut_ok = False
                         st_qmp = None
+                        off_frame = False
                         while time.monotonic() < dl_off:
+                            if args.lumen_scenario == "lut-bank" and not off_frame and time.monotonic() > dl_off-50:
+                                _shot(cam, out, "lut-poweroff-wait")
+                                off_frame = True
                             st_qmp = cam.command("query-status")
                             if isinstance(st_qmp, dict) and st_qmp.get("status") == "shutdown":
                                 shut_ok = True
@@ -2702,12 +2738,14 @@ def cmd_coldboot(args) -> int:
                         post_tramp = (out / "_pwroff_tramp_post.bin").read_bytes()
                         post_preflush_hook = _struct.unpack("<I", (out / "_preflush_hook_post.bin").read_bytes())[0]
                         post_preflush_tramp = (out / "_preflush_tramp_post.bin").read_bytes()
+                        if args.lumen_scenario == "lut-bank":
+                            check_shutdown(cam, lut_before)
                         assert post_hook == 0xA9BB53F3, f"poweroff hook not restored: {post_hook:#010x}"
                         assert post_tramp == b"\x00" * 16, f"poweroff trampoline not wiped: {post_tramp.hex()}"
                         assert post_preflush_hook == 0xF81F0FFE, f"pre-flush hook not restored: {post_preflush_hook:#010x}"
                         assert post_preflush_tramp == b"\x00" * 16, f"pre-flush trampoline not wiped: {post_preflush_tramp.hex()}"
 
-                        if not args.lmod_only:
+                        if not args.lmod_only and args.lumen_scenario != "lut-bank":
                             cam.command("pmemsave", val=0x40F820268, size=2, filename=str(out / "_eep_qid_post.bin"))
                             cam.command("pmemsave", val=0x416092C7C, size=2, filename=str(out / "_live_qid_post.bin"))
                             cam.command("pmemsave", val=0x41608D9F7, size=1, filename=str(out / "_live_style_post.bin"))
@@ -3003,6 +3041,8 @@ def main(argv=None) -> int:
                         help="expected sd_loader last_rc (0 ok, 6 crc, 7 module returned nonzero)")
     p_cold.add_argument("--lmod-expect-tag", type=lambda s: int(s, 0), default=None,
                         help="expected u32 module tag in sentinel[1]")
+    p_cold.add_argument("--check-lut-boot", choices=("stock", "film", "dual", "fn", "recall", "guard", "eject"),
+                        help="Check the LUT bank fixture after cold boot with --lmod-only")
     p_cold.add_argument("--lmod-only", action="store_true",
                         help="only run boot + sd_loader checks (for negative/hot-swap matrix)")
     p_cold.add_argument("--lmod-allow-uninit", action="store_true",
@@ -3054,7 +3094,7 @@ def main(argv=None) -> int:
                         help="expected Photo Style ID (0x1D Cinelike A2 or 0x1F ARRI LogC3) for --expect-restored / --test-poweroff")
     p_cold.add_argument("--preview-tabs", action="store_true",
                         help="capture Lumen navigation with a saved Q binding on a test card")
-    p_cold.add_argument("--lumen-scenario", choices=("reset-disable", "missing-flash", "category-plugin",
+    p_cold.add_argument("--lumen-scenario", choices=("lut-bank", "lut-swap", "lut-names", "reset-disable", "missing-flash", "category-plugin",
                                                     *DUAL_SCENARIOS),
                         help="Exercise Lumen menu scenarios. dual-format uses two private images under OUT/dual")
     p_cold.add_argument("--dual-media", choices=("fat32-fat32", "exfat-exfat", "fat32-exfat", "exfat-fat32"),
@@ -3068,6 +3108,12 @@ def main(argv=None) -> int:
     if (getattr(args, "lumen_scenario", None) == "dual-format-longname"
             and not (args.dual_media or "").startswith("exfat-")):
         ap.error("dual-format-longname requires an exFAT slot 1 via --dual-media")
+    if getattr(args, "check_lut_boot", None) and (
+            not args.lmod_only or (args.card and not args.core_expect_loaded)):
+        ap.error("--check-lut-boot needs --lmod-only and a module count for card boots")
+    if getattr(args, "lumen_scenario", None) in ("lut-bank", "lut-swap", "lut-names") and (
+            not args.card or args.lmod_only or not args.core_expect_loaded or args.preview_tabs or args.verify_auto_restore):
+        ap.error("lut-bank needs a configured card, module count and standalone menu run")
     if getattr(args, "dual_media", None) and args.lumen_scenario not in DUAL_SCENARIOS:
         ap.error("--dual-media requires a dual-format scenario")
     if getattr(args, "lumen_scenario", None) in DUAL_SCENARIOS and (

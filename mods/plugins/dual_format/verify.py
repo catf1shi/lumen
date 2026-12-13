@@ -97,7 +97,8 @@ class DualCards:
         cam = probe.cam
         ledger = 0x402A40000
         counts = cam.words(ledger + 12, 3)
-        assert counts == [8, 8, 0], (counts, cam.words(0x402900000, 12))
+        extra = int('/LUMIX/MODS/LUTPLUS.LMD' in self.original)
+        assert counts == [8+extra, 8+extra, 0], (counts, cam.words(0x402900000, 12))
         rec = ledger + 0x130 + 7 * 48
         assert b''.join(w.to_bytes(4, 'little') for w in cam.words(rec, 3)) == b'DUALFMT.LMD\0'
         block = self.original['/LUMIX/MODS/DUALFMT.LMD'][64:]
@@ -111,7 +112,7 @@ class DualCards:
         probe.expect(3, 0, 4, 1)
         probe.shot('dual-entry')
         probe.press('ret')
-        page = probe.MOUNT + 8
+        page = probe.MOUNT + 8 + extra
         probe.expect(3, page, 0, 1)
         probe.shot('dual-warning')
         baseline = snapshot(self.a)[1]
