@@ -21,6 +21,7 @@
 | `v0.2.0-l1-reentry-rc1` | QEMU 已验证 | 静态融合固件 | 0x0380 | optA-v7 (Playback + LVF, Self-Contained C SDHCI/FAT32, Zero BootROM) | 10 | 仅本地已归档（未推送） |
 | `v0.2.0` | 真机已验证 | 静态融合固件 | 0x0380 | optA-v7 (Playback + LVF, Self-Contained C SDHCI/FAT32, Zero BootROM) | 10 | 仅本地已归档（未推送） |
 | `v0.2.0-dual-format-rc1` | QEMU 已验证 | SD 卡插件更新 | SD 卡热加载（无需重刷 NAND） | 沿用机身纯 L1 底包 | 10 | 仅本地已归档（未推送） |
+| `v0.2.1` | 真机已验证 | SD 卡插件更新 | SD 卡热加载（无需重刷 NAND） | 沿用机身纯 L1 底包 | 10 | 仅本地已归档（未推送） |
 
 ## 二、各版本详情与校验信息
 
@@ -432,6 +433,35 @@ Lumen 扩展中的双卡格式化。仅保留卡 1 的 LUMIX，清空两张卡�
 | `PS_MGR.LMD` | 25.9 KiB (26,476 B) | `5dc7f4ea` | `787d0842e2faf6c7…` | ABI v2 flags=0x05 va=0x0 name=`PS_MGR` |
 | `SHUTTER.LMD` | 6.4 KiB (6,520 B) | `f9ede066` | `232303be39d95c86…` | ABI v2 flags=0x05 va=0x0 name=`SHUTTER` |
 | `Lumen-DualFormat.zip` | 167.6 KiB (171,665 B) | `367a6d6e` | `e607bc5864e01d16…` | SD 卡 /LUMIX 一键解压包 |
+
+### `v0.2.1` — LUMEN v0.2.1 — 双卡安全格式化 (DUALFMT.LMD) + 全插件说明
+- **本地归档目录**: `work/releases/v0.2.1`
+
+- **发布状态**: `hw_verified`（真机已验证）
+- **产物类别**: `plugins`（SD 卡插件更新）
+- **固件版本**: SD 卡热加载（无需重刷 NAND）
+- **防砖桩 / 热键**: 沿用机身纯 L1 底包
+- **依赖底包版本**: `v0.2.0`
+- **对应代码提交**: `d2161a6`
+
+### 说明
+
+在 v0.2.0（纯 L1 挂载互斥修复 + Core ABI v11 四分类菜单）基础上新增 DUALFMT.LMD 双卡安全格式化插件及 L2 sd.session.v1 独占会话服务，支持机内「卡 1 \LUMIX\ 备份至卡 2 → 原厂格式化卡 1 → 回写卡 1 → 原厂格式化卡 2」闭环（FAT32 / exFAT / 混插均已通过 QEMU 与真机验收），并补齐全部 7 个插件的 README 说明。无需重刷 Stage-1 L1 NAND，仅更新 SD 卡 \LUMIX\ 目录即可使用。
+
+### 文件校验清单
+
+| 文件名 | 大小 | CRC32 | SHA-256 | 关键信息 |
+|---|---|---|---|---|
+| `LUMEN.LMD` | 89.4 KiB (91,528 B) | `4c2ced29` | `db92f2032cb344e4…` | ABI v1 flags=0x01 va=0x102a00000 name=`LUMEN` |
+| `PS_MGR.LMD` | 25.9 KiB (26,476 B) | `5dc7f4ea` | `787d0842e2faf6c7…` | ABI v2 flags=0x05 va=0x0 name=`PS_MGR` |
+| `LITE60.LMD` | 7.4 KiB (7,536 B) | `952d1fa4` | `26c3b73752f5c6b7…` | ABI v2 flags=0x05 va=0x0 name=`LITE60` |
+| `CINEA2.LMD` | 65.0 KiB (66,544 B) | `839601c2` | `b68c39079366fd28…` | ABI v2 flags=0x05 va=0x0 name=`CINEA2` |
+| `LOGC3.LMD` | 63.8 KiB (65,300 B) | `270ba11b` | `3c1bf58bd9a1a941…` | ABI v2 flags=0x05 va=0x0 name=`LOGC3` |
+| `SHUTTER.LMD` | 6.4 KiB (6,520 B) | `f9ede066` | `232303be39d95c86…` | ABI v2 flags=0x05 va=0x0 name=`SHUTTER` |
+| `FLSHFST.LMD` | 14.3 KiB (14,600 B) | `a9e3e40a` | `1edfc9504d2739c0…` | ABI v2 flags=0x05 va=0x0 name=`FLSHFST` |
+| `ISPCLEAN.LMD` | 13.3 KiB (13,656 B) | `d7a59c7f` | `024b118676d2849d…` | ABI v2 flags=0x05 va=0x0 name=`ISPCLEAN` |
+| `DUALFMT.LMD` | 8.2 KiB (8,400 B) | `57081347` | `ec154e36af19613d…` | ABI v2 flags=0x05 va=0x0 name=`DUALFMT` |
+| `Lumen-SD.zip` | 167.6 KiB (171,665 B) | `367a6d6e` | `e607bc5864e01d16…` | SD 卡 /LUMIX 一键解压包 |
 
 ## 三、未验证 / 暂不发布构建（仅本地登记）
 
