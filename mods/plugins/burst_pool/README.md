@@ -26,4 +26,4 @@ S5M2 V3.7 的原厂连拍在 200 幅处被四条指令钉死。本插件把"多�
 - 会话级（`python cap_sim.py --session`）：拍中在 RAW+JPG / JPG 间随机切换、卡随机停顿 1–5 拍、卡速 40–400 MB/s 随机，5 种子 × 100 会话累计 130,563 幅，最大占用 6758 MiB < 6.60 GiB，越界 0 次。
 - 已知限制：SMU 分配点未定位，插件目前按"最近若干幅的最大单幅字节"保守反推可容纳幅数写入 N 槽，而不是在分配点拦截真实 size；真机上若分配失败路径不优雅，需要补这一步。
 
-[实现](burst_pool_plugin.c) · [字节模型](cap_sim.py) · [构建](build_plugin.py)
+[实现](burst_pool_plugin.c) · [为什么是这 8 处](DESIGN.md) · [字节模型](cap_sim.py) · [构建](build_plugin.py)
