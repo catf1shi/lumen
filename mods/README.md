@@ -47,7 +47,7 @@ mods/
 | [FLSHFST.LMD](plugins/flash_fast/README.md) | Lumen → 拍摄 → 闪光提速，显示 → 连拍帧率显示 | 提速要求匹配的手动闪光设备 |
 | [ISPCLEAN.LMD](plugins/isp_clean/README.md) | Lumen → 画质，拍摄 → 解除 6K 录制时限 | 两组配置独立 |
 | [DUALFMT.LMD](plugins/dual_format/README.md) | Lumen → 扩展 → 双卡安全格式化 | 已真机验证（`v0.2.1`），会清空两张卡 |
-| [LUTPLUS.LMD](plugins/lut_plus/README.md) | Lumen → 拍摄 → LUT 扩展 | V3.7 实验版，直接读取 LIST1–8 原始 .cube，尚未通过真机验收 |
+| [LUTPLUS.LMD](plugins/lut_plus/README.md) | Lumen → 拍摄 → LUT 扩展 | 已真机验证（`v0.2.2`），直接读取 LIST1–8 原始 .cube |
 
 已有适配的 L1 时，卡上的 Core 放在 `/LUMIX/LUMEN.LMD`，插件及 `LIST.TXT` 放在 `/LUMIX/MODS/`。在「Lumen → 扩展 → SD 插件管理」更改启停后正常关机再开机。更新前备份清单和 `UD_A.BIN`、`UD_B.BIN`，保留已有选择，逐文件比对写入内容与 CRC32。
 
