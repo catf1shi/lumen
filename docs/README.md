@@ -4,7 +4,8 @@
 
 ## 快速入口
 
-- [七个功能插件的机内入口、依赖和验证等级](../mods/README.md#插件索引)
+- [LUTPLUS 虚拟列表与机内 .cube 解析](../mods/plugins/lut_plus/README.md)
+- [八个功能插件的机内入口、依赖和验证等级](../mods/README.md#插件索引)
 
 - **交互图谱**：[S5M2 V3.7 全工作流字节级图谱](visual/S5M2_V37_全工作流图谱.html) · [菜单设计说明](visual/菜单设计说明.html)
 - **发布台账**：[RELEASES.md](RELEASES.md) · [manifest.json](releases/manifest.json)

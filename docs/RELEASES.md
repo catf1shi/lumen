@@ -495,3 +495,35 @@ Lumen 扩展中的双卡格式化。仅保留卡 1 的 LUMIX，清空两张卡�
 | `work/releases/unverified-osd-shutter-v37-r2/SHUTTER.LMD` | 6.3 KiB (6,408 B) | - | - | - | `99d6d693` | `3bfe8f7c0690ba1d…` |
 | `work/releases/unverified-osd-shutter-v37-r2/ISPCLEAN.LMD` | 11.4 KiB (11,684 B) | - | - | - | `fda18626` | `b47f00980876b90e…` |
 | `work/releases/unverified-osd-shutter-v37-r2/FLSHFST.LMD` | 27.1 KiB (27,700 B) | - | - | - | `30687329` | `0f7816ae0918d988…` |
+
+### `unverified-lutplus-v37-r2` — S5M2 V3.7 LUT Plus 虚拟列表实验版
+- **状态**: `unverified`（未验证（暂不发布））
+- **未发布原因**: QEMU 验证原厂双层 LUT 选择、列表记忆与关机回退。Real-Time LUT 独立入口、热拔卡和实拍 ISP 尚待验证。仅本地研究，禁止发布。
+
+| 产物路径 | 大小 | 固件版本 | 防砖桩 | 改动分区 | CRC32 | SHA-256 |
+|---|---|---|---|---|---|---|
+| `work/lutplus/modules/LUTPLUS.LMD` | 11.3 KiB (11,544 B) | - | - | - | `a3967b6b` | `d389ac8093e66a9b…` |
+
+### `unverified-lutplus-v37-r4` — S5M2 V3.7 LUT Plus 原厂 Fn 与热拔卡实验版
+- **状态**: `unverified`（未验证（暂不发布））
+- **未发布原因**: QEMU 原厂 Fn、跨列表记忆、卡 1 空闲热拔、无卡改选 No LUT 和四类写入口已测。真实 ISP、并发拔卡及物理零擦写未证实，暂不发布。
+
+| 产物路径 | 大小 | 固件版本 | 防砖桩 | 改动分区 | CRC32 | SHA-256 |
+|---|---|---|---|---|---|---|
+| `work/lutplus/v4/LUTPLUS.LMD` | 12.6 KiB (12,888 B) | - | - | - | `e9559840` | `b86df252fa8ed060…` |
+
+### `unverified-lutplus-v37-r5` — S5M2 V3.7 LUT Plus 原始 CUBE 实验版
+- **状态**: `unverified`（未验证（暂不发布））
+- **未发布原因**: Lumen 拍摄菜单直接读取 LIST1 至 LIST8 的 CUBE。QEMU 已验证两组切换、Fn、冷启和卡 1 空闲拔卡。真实 ISP 和并发拔卡未验证，限本地研究。
+
+| 产物路径 | 大小 | 固件版本 | 防砖桩 | 改动分区 | CRC32 | SHA-256 |
+|---|---|---|---|---|---|---|
+| `work/lutplus/v5/LUTPLUS.LMD` | 18.3 KiB (18,760 B) | - | - | - | `13fa7478` | `3a94114554b79060…` |
+
+### `unverified-lutplus-v37-r5-names` — S5M2 V3.7 LUT Plus r5 槽位名称浏览
+- **状态**: `unverified`（未验证（暂不发布））
+- **未发布原因**: 拍摄菜单直接浏览 Set 1–39 的当前 LUT 标题和空槽。仅做菜单专项验证，未上真机。
+
+| 产物路径 | 大小 | 固件版本 | 防砖桩 | 改动分区 | CRC32 | SHA-256 |
+|---|---|---|---|---|---|---|
+| `work/lutplus/v5/LUTPLUS.LMD` | 18.8 KiB (19,256 B) | - | - | - | `ac7deed1` | `0254469bed9a4b74…` |
