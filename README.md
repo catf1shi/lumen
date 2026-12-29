@@ -30,7 +30,8 @@
   - [`ISPCLEAN.LMD`](mods/plugins/isp_clean/README.md) — ISP 画面洁净模式（直连机内 OSD 开关与配置持久化）。
   - [`FLSHFST.LMD`](mods/plugins/flash_fast/README.md) — 闪光提速子页和连拍帧率显示。
   - [`SHUTTER.LMD`](mods/plugins/shutter_sound/README.md) — 在拍摄页选择电子快门声。
-  - [`DUALFMT.LMD`](mods/plugins/dual_format/README.md) — 扩展页的双卡安全格式化。**会清空两张卡，仅尝试保留卡 1 的 LUMIX。仅通过 QEMU 验证。**
+  - [`DUALFMT.LMD`](mods/plugins/dual_format/README.md) — 扩展页的双卡安全格式化。**会清空两张卡，仅尝试保留卡 1 的 `LUMIX` 目录。** [v0.2.1 发布记录](docs/RELEASES.md)显示，该插件已通过 QEMU 和 S5M2 真机验证。
+  - [`LUTPLUS.LMD`](mods/plugins/lut_plus/README.md) — 拍摄菜单中的 LUT 扩展，可直接读取 SD 卡上的 `.cube` 文件。[v0.2.2 发布记录](docs/RELEASES.md)显示，该插件已通过 QEMU 和真机验证。
 - **固件容器与开发工具链（`tools/`）**：
   - 官方 `.bin` UPD 容器全量并行解密解包（`upd_extract.py`）、5 轮 AES-CBC 加解密（`aes_pure.py`）、重打包（`build_package.py`）与 LMOD v1/v2 编译器（`build_lmod.py`）；
   - 引导链门禁（`boot_guard.py`、`nand_boot_guard.py`）与实验性防砖/救砖工具（`build_optA_loader1.py`、`build_sddat.py`、`make_recovery_card.py`）；
@@ -114,7 +115,7 @@ python3 mods/plugins/isp_clean/build_plugin.py --out work/lmod/ISPCLEAN.LMD
 python3 tools/packaging/build_lmod.py build --src mods/plugins/mp4lite_4k60/lite60_plugin.c --name LITE60 --reloc --out work/lmod/LITE60.LMD
 ```
 
-完整的八模块清单可用 `python3 mods/build.py --features all --all-plugins work/build/modules` 在新目录生成。各模块的菜单、加载顺序和验证范围见[插件索引](mods/README.md#插件索引)。
+完整的模块清单可用 `python3 mods/build.py --features all --all-plugins work/build/modules` 在新目录生成。各模块的菜单、加载顺序和验证范围见[插件索引](mods/README.md#插件索引)。
 
 以下为部分插件的 SD 卡目录示例（支持卡槽 1，卡槽 1 无 `LUMEN.LMD` 时自动回退卡槽 2）：
 

@@ -30,7 +30,8 @@ Open-source RTOS hot-loading micro-loader, L3 feature plugins, firmware decrypt/
   - [`ISPCLEAN.LMD`](mods/plugins/isp_clean/README.md) — ISP Clean mode controllable directly from the in-camera OSD.
   - [`FLSHFST.LMD`](mods/plugins/flash_fast/README.md) adds the Flash Fast subpage and burst frame rate display.
   - [`SHUTTER.LMD`](mods/plugins/shutter_sound/README.md) adds electronic shutter sound selection to Shooting.
-  - [`DUALFMT.LMD`](mods/plugins/dual_format/README.md) adds dual-card formatting under Extensions. **This erases both cards and attempts to preserve only the LUMIX folder on card 1. Tested in QEMU only.**
+  - [`DUALFMT.LMD`](mods/plugins/dual_format/README.md) adds dual-card formatting under Extensions. **This erases both cards and attempts to preserve only the `LUMIX` folder on card 1.** The [v0.2.1 release notes](docs/RELEASES.md) report that the plugin passed tests in QEMU and on an S5M2.
+  - [`LUTPLUS.LMD`](mods/plugins/lut_plus/README.md) adds a LUT library to the Shooting menu and reads `.cube` files directly from the SD card. The [v0.2.2 release notes](docs/RELEASES.md) report that the plugin passed tests in QEMU and on the camera.
 - **Firmware Container & Tooling (`tools/`)**:
   - Parallel UPD decrypt/extract (`upd_extract.py`), 5-round AES-CBC crypto (`aes_pure.py`), package builder (`build_package.py`), and LMOD v1/v2 toolchain (`build_lmod.py`);
   - Boot-chain guards (`boot_guard.py`, `nand_boot_guard.py`) and experimental anti-brick/recovery tools (`build_optA_loader1.py`, `build_sddat.py`, `make_recovery_card.py`);
